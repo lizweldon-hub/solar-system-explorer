@@ -564,6 +564,135 @@
       padding: 13px 14px;
     }
 
+    /* Real Space Photo Card */
+    .photo-section {
+      padding: 11px 12px 12px;
+    }
+
+    .real-photo-wrap {
+      position: relative;
+      width: 100%;
+      height: 176px;
+      background: #000000;
+      border-radius: 12px;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.08), 0 6px 18px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .real-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.3s ease;
+    }
+
+    .real-photo-img.loaded {
+      opacity: 1;
+    }
+
+    .real-photo-img.cover-mode {
+      object-fit: cover;
+    }
+
+    .real-photo-wrap:hover .real-photo-img.loaded {
+      transform: scale(1.03);
+    }
+
+    .photo-zoom-hint {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      pointer-events: none;
+    }
+
+    .real-photo-caption {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: #cbd5e1;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Fullscreen Photo Lightbox */
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 5, 16, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .photo-lightbox.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .lightbox-close-btn:hover {
+      background: rgba(239, 68, 68, 0.85);
+      transform: scale(1.1);
+    }
+
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 78vh;
+      object-fit: contain;
+      border-radius: 16px;
+      background: #000000;
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .lightbox-caption {
+      max-width: 680px;
+      text-align: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      color: #f1f5f9;
+    }
+
     .section-title {
       font-family: 'Fredoka', sans-serif;
       font-size: 0.95rem;
@@ -895,6 +1024,16 @@
     </div>
 
     <div class="info-body">
+      <!-- Real Space Photo Showcase -->
+      <section id="realPhotoSection" class="info-section photo-section">
+        <h3 class="section-title">🔭 Real Space Photo</h3>
+        <div id="realPhotoWrap" class="real-photo-wrap" role="button" tabindex="0" aria-label="Tap to zoom space photo">
+          <img id="realPhotoImg" class="real-photo-img" alt="Space photograph" />
+          <span class="photo-zoom-hint">🔍 Tap to zoom</span>
+        </div>
+        <p id="realPhotoCaption" class="real-photo-caption"></p>
+      </section>
+
       <!-- Quick Stats Grid -->
       <section class="info-section">
         <h3 class="section-title">📊 Quick Stats</h3>
@@ -958,6 +1097,13 @@
   <!-- Bottom Quick-Select Bar -->
   <nav id="bottomDock" class="bottom-dock" aria-label="Quick select solar system bodies"></nav>
 
+  <!-- Fullscreen Photo Lightbox -->
+  <div id="photoLightbox" class="photo-lightbox" aria-hidden="true" role="dialog" aria-label="Fullscreen space photograph">
+    <button id="lightboxCloseBtn" class="lightbox-close-btn" type="button" aria-label="Close fullscreen photo">✕</button>
+    <img id="lightboxImg" class="lightbox-img" alt="Fullscreen space photograph" />
+    <p id="lightboxCaption" class="lightbox-caption"></p>
+  </div>
+
   <script>
     /* =========================================================================
        SOLAR SYSTEM DATA (South African English, 2026 confirmed moon counts)
@@ -987,6 +1133,8 @@
         orbitSpeed: 0,
         initialAngle: 0,
         visualMoons: 0,
+        photoSrc: 'images/sun.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s Solar Dynamics Observatory (SDO)!',
         dockBg: 'radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #ea580c)',
         compareBg: 'radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #ea580c)'
       },
@@ -1014,6 +1162,8 @@
         orbitSpeed: 1.65,
         initialAngle: 0.7,
         visualMoons: 0,
+        photoSrc: 'images/mercury.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s MESSENGER spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #d6d3d1, #78716c 70%, #44403c)',
         compareBg: 'radial-gradient(circle at 35% 35%, #d6d3d1, #78716c 70%, #44403c)'
       },
@@ -1041,6 +1191,8 @@
         orbitSpeed: 1.18,
         initialAngle: 2.3,
         visualMoons: 0,
+        photoSrc: 'images/venus.jpg',
+        photoCaption: '📸 Real ultraviolet photo taken by NASA\'s Mariner 10 spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b 65%, #b45309)',
         compareBg: 'radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b 65%, #b45309)'
       },
@@ -1068,6 +1220,8 @@
         orbitSpeed: 0.92,
         initialAngle: 4.1,
         visualMoons: 0,
+        photoSrc: 'images/earth.jpg',
+        photoCaption: '📸 Real "Blue Marble" photo taken by Apollo 17 astronauts!',
         dockBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)',
         compareBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)'
       },
@@ -1096,6 +1250,8 @@
         orbitSpeed: 2.2,
         initialAngle: 0.9,
         visualMoons: 0,
+        photoSrc: 'images/moon.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s Lunar Reconnaissance Orbiter!',
         dockBg: 'radial-gradient(circle at 35% 35%, #f1f5f9, #94a3b8 65%, #475569)',
         compareBg: 'radial-gradient(circle at 35% 35%, #f1f5f9, #94a3b8 65%, #475569)'
       },
@@ -1123,6 +1279,8 @@
         orbitSpeed: 0.72,
         initialAngle: 5.5,
         visualMoons: 2,
+        photoSrc: 'images/mars.jpg',
+        photoCaption: '📸 Real photo taken by the Hubble Space Telescope!',
         dockBg: 'radial-gradient(circle at 35% 35%, #fdba74, #ea580c 60%, #9a3412)',
         compareBg: 'radial-gradient(circle at 35% 35%, #fdba74, #ea580c 60%, #9a3412)'
       },
@@ -1151,6 +1309,8 @@
         orbitSpeed: 0.56,
         initialAngle: 3.1,
         visualMoons: 0,
+        photoSrc: 'images/ceres.jpg',
+        photoCaption: '📸 Real photo of Ceres and bright Occator Crater by NASA\'s Dawn spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #e7e5e4, #78716c 65%, #44403c)',
         compareBg: 'radial-gradient(circle at 35% 35%, #e7e5e4, #78716c 65%, #44403c)'
       },
@@ -1178,6 +1338,8 @@
         orbitSpeed: 0.44,
         initialAngle: 1.4,
         visualMoons: 4,
+        photoSrc: 'images/jupiter.jpg',
+        photoCaption: '📸 Real photo of Jupiter and its Great Red Spot by the Hubble Space Telescope!',
         dockBg: 'linear-gradient(160deg, #fed7aa 15%, #c2410c 40%, #fef3c7 60%, #9a3412 85%)',
         compareBg: 'linear-gradient(160deg, #fed7aa 15%, #c2410c 40%, #fef3c7 60%, #9a3412 85%)'
       },
@@ -1206,6 +1368,8 @@
         initialAngle: 3.4,
         visualMoons: 3,
         hasRing: true,
+        photoSrc: 'images/saturn.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s Cassini spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #fef08a, #d97706 70%, #92400e)',
         compareBg: 'radial-gradient(circle at 35% 35%, #fef08a, #d97706 70%, #92400e)'
       },
@@ -1234,6 +1398,8 @@
         initialAngle: 5.1,
         visualMoons: 2,
         hasFaintRing: true,
+        photoSrc: 'images/uranus.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s Voyager 2 spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)',
         compareBg: 'radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)'
       },
@@ -1261,6 +1427,8 @@
         orbitSpeed: 0.15,
         initialAngle: 0.2,
         visualMoons: 2,
+        photoSrc: 'images/neptune.jpg',
+        photoCaption: '📸 Real photo taken by NASA\'s Voyager 2 spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)',
         compareBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)'
       },
@@ -1289,6 +1457,8 @@
         orbitSpeed: 0.11,
         initialAngle: 2.5,
         visualMoons: 1,
+        photoSrc: 'images/pluto.jpg',
+        photoCaption: '📸 Real photo showing Pluto\'s heart glacier by NASA\'s New Horizons spacecraft!',
         dockBg: 'radial-gradient(circle at 35% 35%, #fde68a, #d6b28e 55%, #785542)',
         compareBg: 'radial-gradient(circle at 35% 35%, #fde68a, #d6b28e 55%, #785542)'
       },
@@ -1317,6 +1487,8 @@
         orbitSpeed: 0.085,
         initialAngle: 4.5,
         visualMoons: 1,
+        photoSrc: 'images/eris.jpg',
+        photoCaption: '🎨 Artist\'s view (ESO): no spacecraft has visited Eris yet!',
         dockBg: 'radial-gradient(circle at 35% 35%, #f8fafc, #bae6fd 58%, #64748b)',
         compareBg: 'radial-gradient(circle at 35% 35%, #f8fafc, #bae6fd 58%, #64748b)'
       },
@@ -1345,6 +1517,9 @@
         orbitSpeed: 0.36,
         initialAngle: 0.8,
         visualMoons: 0,
+        photoSrc: 'images/halley.jpg',
+        photoCover: true,
+        photoCaption: '📸 Real 1986 photo of Halley\'s Comet taken by the European Southern Observatory (ESO)!',
         dockBg: 'radial-gradient(circle at 35% 35%, #ffffff, #67e8f9 55%, #0284c7)',
         compareBg: 'radial-gradient(circle at 35% 35%, #ffffff, #67e8f9 55%, #0284c7)'
       }
@@ -1369,6 +1544,9 @@
         'It is so wide that even a beam of light travelling at 300,000 km per second takes over 100,000 years to cross from one side to the other.',
         'On a dark, clear night away from city lights, you can see its misty band of stars stretching across the sky like spilled milk.'
       ],
+      photoSrc: 'images/milky-way.jpg',
+      photoCover: true,
+      photoCaption: '📸 Real night-sky photo of the Milky Way galactic core from ESO\'s Paranal Observatory!',
       compareBg: 'radial-gradient(circle at 48% 48%, #fef3c7 0%, #c4b5fd 35%, #4338ca 72%, #1e1b4b 100%)'
     };
 
@@ -1460,6 +1638,14 @@
 
     const infoPanel = document.getElementById('infoPanel');
     const closePanelBtn = document.getElementById('closePanelBtn');
+    const realPhotoSection = document.getElementById('realPhotoSection');
+    const realPhotoWrap = document.getElementById('realPhotoWrap');
+    const realPhotoImg = document.getElementById('realPhotoImg');
+    const realPhotoCaption = document.getElementById('realPhotoCaption');
+    const photoLightbox = document.getElementById('photoLightbox');
+    const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
     const cardName = document.getElementById('cardName');
     const cardNickname = document.getElementById('cardNickname');
     const readAloudBtn = document.getElementById('readAloudBtn');
@@ -3050,6 +3236,18 @@
       cardName.textContent = body.name;
       cardNickname.textContent = body.nickname;
 
+      // Real Space Photo Showcase
+      if (body.photoSrc) {
+        realPhotoSection.style.display = '';
+        realPhotoImg.classList.remove('loaded');
+        realPhotoImg.classList.toggle('cover-mode', Boolean(body.photoCover));
+        realPhotoImg.alt = body.name + ' space photograph';
+        realPhotoImg.src = body.photoSrc;
+        realPhotoCaption.textContent = body.photoCaption || '';
+      } else {
+        realPhotoSection.style.display = 'none';
+      }
+
       if (isMilkyWay) {
         statLabelType.textContent = body.statLabels[0];
         statLabelTemp.textContent = body.statLabels[1];
@@ -3396,6 +3594,43 @@
       labelsBtn.classList.toggle('active', state.showLabels);
     });
 
+    function openLightbox() {
+      if (!realPhotoImg.getAttribute('src') || realPhotoSection.style.display === 'none') return;
+      lightboxImg.src = realPhotoImg.src;
+      lightboxImg.alt = realPhotoImg.alt;
+      lightboxCaption.textContent = realPhotoCaption.textContent;
+      photoLightbox.classList.add('open');
+      photoLightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+      photoLightbox.classList.remove('open');
+      photoLightbox.setAttribute('aria-hidden', 'true');
+    }
+
+    realPhotoImg.addEventListener('load', () => {
+      realPhotoImg.classList.add('loaded');
+    });
+
+    realPhotoImg.addEventListener('error', () => {
+      realPhotoSection.style.display = 'none';
+      closeLightbox();
+    });
+
+    realPhotoWrap.addEventListener('click', openLightbox);
+    realPhotoWrap.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openLightbox();
+      }
+    });
+    lightboxCloseBtn.addEventListener('click', closeLightbox);
+    photoLightbox.addEventListener('click', e => {
+      if (e.target === photoLightbox) {
+        closeLightbox();
+      }
+    });
+
     closePanelBtn.addEventListener('click', closeInfoPanel);
     readAloudBtn.addEventListener('click', toggleReadAloud);
 
@@ -3407,8 +3642,12 @@
       }, 180);
     });
     window.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && state.selectedId) {
-        closeInfoPanel();
+      if (e.key === 'Escape') {
+        if (photoLightbox.classList.contains('open')) {
+          closeLightbox();
+        } else if (state.selectedId) {
+          closeInfoPanel();
+        }
       }
     });
 
