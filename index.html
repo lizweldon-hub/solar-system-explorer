@@ -857,7 +857,7 @@
 
     <div id="progressBadge" class="progress-badge" role="status" aria-live="polite">
       <span>⭐</span>
-      <span id="progressText">Worlds Explored: 0/14</span>
+      <span id="progressText">Worlds Explored: 0/15</span>
     </div>
   </header>
 
@@ -870,7 +870,7 @@
 
   <!-- Celebration Banner when all discoveries are explored -->
   <div id="celebrationBanner" class="celebration-banner" role="alert">
-    🌟 Amazing Space Explorer, Shayne! You discovered all 14 worlds! 🌟
+    🌟 Amazing Space Explorer, Shayne! You discovered all 15 worlds! 🌟
   </div>
 
   <!-- Gentle Helper Hint -->
@@ -1066,9 +1066,37 @@
         radiusBase: 12,
         orbitSpeed: 0.92,
         initialAngle: 4.1,
-        visualMoons: 1,
+        visualMoons: 0,
         dockBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)',
         compareBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)'
+      },
+      {
+        id: 'moon',
+        name: 'The Moon',
+        shortName: 'Moon',
+        nickname: 'Earth\'s Silvery Companion',
+        type: 'Natural Satellite',
+        parentId: 'earth',
+        diameterKm: 3474,
+        earthRatio: 0.27,
+        sizeComparisonText: 'About one quarter (1/4) the width of Earth!',
+        dayLength: '27.3 Earth days',
+        yearLength: '27.3 Earth days (around Earth)',
+        avgTemp: '-130 °C to 120 °C',
+        moonCount: 0,
+        moonsDescription: 'The Moon is Earth\'s only natural moon, orbiting us once every 27.3 days. Because it spins at the exact same speed it orbits, we always see the same side!',
+        funFacts: [
+          'Astronauts\' footprints on the Moon can last for millions of years because there is no wind or rain to blow them away!',
+          'The Moon\'s gravity gently pulls on Earth\'s oceans every day, creating high and low tides at the beach.',
+          'Gravity on the Moon is much weaker than on Earth, so you could jump 6 times higher there!'
+        ],
+        orbitFactor: 0,
+        radiusBase: 5.2,
+        orbitSpeed: 2.2,
+        initialAngle: 0.9,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #f1f5f9, #94a3b8 65%, #475569)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #f1f5f9, #94a3b8 65%, #475569)'
       },
       {
         id: 'mars',
@@ -2063,6 +2091,83 @@
         atmo.addColorStop(1, 'rgba(125, 211, 252, 0.65)');
         targetCtx.fillStyle = atmo;
         targetCtx.fillRect(-r, -r, r * 2, r * 2);
+      } else if (body.id === 'moon') {
+        // Silvery-grey lunar regolith gradient
+        const sunAngle = isBadge ? -2.35 : Math.atan2(centerY - y, centerX - x);
+        const sunDirX = Math.cos(sunAngle);
+        const sunDirY = Math.sin(sunAngle);
+
+        const regolith = targetCtx.createRadialGradient(
+          sunDirX * r * 0.25, sunDirY * r * 0.25, r * 0.08,
+          0, 0, r * 1.05
+        );
+        regolith.addColorStop(0, '#f8fafc');
+        regolith.addColorStop(0.5, '#cbd5e1');
+        regolith.addColorStop(1, '#64748b');
+        targetCtx.fillStyle = regolith;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Darker basalt "seas" (maria) like the Sea of Tranquility
+        targetCtx.fillStyle = 'rgba(71, 85, 105, 0.44)';
+        [
+          [0.18, -0.22, 0.32, 0.24, 0.3],
+          [0.36, 0.06, 0.22, 0.18, -0.2],
+          [-0.28, -0.18, 0.26, 0.2, -0.4],
+          [-0.12, 0.22, 0.2, 0.15, 0.2]
+        ].forEach(([mx, my, mrx, mry, rot]) => {
+          targetCtx.beginPath();
+          targetCtx.ellipse(mx * r, my * r, mrx * r, mry * r, rot, 0, Math.PI * 2);
+          targetCtx.fill();
+        });
+
+        // Layered impact craters with bright rims and shadowed interiors
+        [
+          [-0.32, 0.12, 0.16],
+          [0.24, -0.34, 0.13],
+          [0.05, 0.08, 0.11],
+          [-0.14, -0.42, 0.12],
+          [0.36, 0.28, 0.14]
+        ].forEach(([cx, cy, cr]) => {
+          targetCtx.fillStyle = 'rgba(51, 65, 85, 0.48)';
+          targetCtx.beginPath();
+          targetCtx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          targetCtx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
+          targetCtx.lineWidth = Math.max(0.7, r * 0.03);
+          targetCtx.beginPath();
+          targetCtx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+          targetCtx.stroke();
+        });
+
+        // Bright rayed crater (Tycho) near the southern highlands
+        const tx = -r * 0.16;
+        const ty = r * 0.52;
+        targetCtx.strokeStyle = 'rgba(248, 250, 252, 0.38)';
+        targetCtx.lineWidth = Math.max(0.6, r * 0.025);
+        for (let ray = 0; ray < 7; ray++) {
+          const ra = (ray / 7) * Math.PI * 2 + 0.3;
+          const rLen = r * (0.28 + (ray % 2) * 0.14);
+          targetCtx.beginPath();
+          targetCtx.moveTo(tx, ty);
+          targetCtx.lineTo(tx + Math.cos(ra) * rLen, ty + Math.sin(ra) * rLen);
+          targetCtx.stroke();
+        }
+        targetCtx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        targetCtx.beginPath();
+        targetCtx.arc(tx, ty, Math.max(1.1, r * 0.09), 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Soft 3D crescent shading oriented relative to the Sun
+        const crescent = targetCtx.createRadialGradient(
+          sunDirX * r * 0.48, sunDirY * r * 0.48, r * 0.3,
+          -sunDirX * r * 0.52, -sunDirY * r * 0.52, r * 1.32
+        );
+        crescent.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        crescent.addColorStop(0.55, 'rgba(2, 6, 23, 0.28)');
+        crescent.addColorStop(1, 'rgba(2, 6, 23, 0.84)');
+        targetCtx.fillStyle = crescent;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
       } else if (body.id === 'ceres') {
         const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
         g.addColorStop(0, '#d6d3d1');
@@ -2200,13 +2305,15 @@
         targetCtx.fill();
       }
 
-      // 3D spherical shadow overlay
-      const shade = targetCtx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.25, 0, 0, r * 1.1);
-      shade.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
-      shade.addColorStop(0.6, 'rgba(0, 0, 0, 0)');
-      shade.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
-      targetCtx.fillStyle = shade;
-      targetCtx.fillRect(-r, -r, r * 2, r * 2);
+      // 3D spherical shadow overlay (Earth and Moon render their own Sun-oriented shading)
+      if (body.id !== 'earth' && body.id !== 'moon') {
+        const shade = targetCtx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.25, 0, 0, r * 1.1);
+        shade.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+        shade.addColorStop(0.6, 'rgba(0, 0, 0, 0)');
+        shade.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+        targetCtx.fillStyle = shade;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+      }
 
       targetCtx.restore();
 
@@ -2491,7 +2598,28 @@
       // Update positions & prepare depth-sorted render list
       const renderList = SOLAR_BODIES.map(body => {
         const pos = bodyPositions[body.id];
-        if (body.isComet) {
+        if (body.parentId) {
+          const parentPos = bodyPositions[body.parentId];
+          const moonRx = parentPos.r + 14 * sizeScale;
+          const moonRy = moonRx * 0.68;
+
+          // Subtle mini-orbit path around Earth
+          ctx.save();
+          ctx.strokeStyle = state.selectedId === body.id
+            ? 'rgba(56, 189, 248, 0.65)'
+            : 'rgba(226, 232, 240, 0.22)';
+          ctx.lineWidth = state.selectedId === body.id ? 1.5 : 0.9;
+          ctx.beginPath();
+          ctx.ellipse(parentPos.x, parentPos.y, moonRx, moonRy, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          if (state.isPlaying) {
+            pos.angle += body.orbitSpeed * state.speedMultiplier * dt * 0.55;
+          }
+          pos.x = parentPos.x + Math.cos(pos.angle) * moonRx;
+          pos.y = parentPos.y + Math.sin(pos.angle) * moonRy;
+        } else if (body.isComet) {
           // Compute current position first so we can apply Kepler speed-up near Sun
           let lx = Math.cos(pos.angle) * cometRx;
           let ly = Math.sin(pos.angle) * cometRy;
@@ -2807,6 +2935,16 @@
       const rect = canvas.getBoundingClientRect();
       const x = clientX - rect.left;
       const y = clientY - rect.top;
+
+      // Prioritise the Moon if the user taps directly on it so Earth's wider hitbox never steals the tap
+      const moonPos = bodyPositions.moon;
+      if (moonPos) {
+        const moonDist = Math.hypot(x - moonPos.x, y - moonPos.y);
+        const moonDirectRadius = Math.max(moonPos.r + 9, 16);
+        if (moonDist <= moonDirectRadius) {
+          return 'moon';
+        }
+      }
 
       // Check closest body within generous kid-friendly tap radius
       let closest = null;
