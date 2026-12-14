@@ -628,10 +628,11 @@
       justify-content: center;
     }
 
-    .compare-circle {
-      border-radius: 50%;
-      transition: width 0.4s var(--spring), height 0.4s var(--spring);
-      box-shadow: inset -4px -4px 10px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 255, 255, 0.15);
+    .compare-canvas {
+      width: 100px;
+      height: 84px;
+      display: block;
+      flex-shrink: 0;
     }
 
     .size-caption {
@@ -923,13 +924,13 @@
         <div class="size-compare-wrap">
           <div class="size-circle-col">
             <div class="size-stage">
-              <div id="compareSelectedCircle" class="compare-circle"></div>
+              <canvas id="compareSelectedCanvas" class="compare-canvas" width="200" height="168"></canvas>
             </div>
             <div id="compareSelectedLabel" class="size-caption">Earth<br />12,742 km</div>
           </div>
           <div class="size-circle-col">
             <div class="size-stage">
-              <div id="compareEarthCircle" class="compare-circle"></div>
+              <canvas id="compareEarthCanvas" class="compare-canvas" width="200" height="168"></canvas>
             </div>
             <div class="size-caption">Earth<br />12,742 km</div>
           </div>
@@ -1386,7 +1387,9 @@
       celebrated: false,
       time: 0,
       lastTimestamp: 0,
-      isSpeaking: false
+      isSpeaking: false,
+      compareSelR: 24,
+      compareEarthR: 24
     };
 
     // Canvas & layout metrics
@@ -1470,14 +1473,403 @@
     const statTemp = document.getElementById('statTemp');
     const statDay = document.getElementById('statDay');
     const statYear = document.getElementById('statYear');
-    const compareSelectedCircle = document.getElementById('compareSelectedCircle');
+    const compareSelectedCanvas = document.getElementById('compareSelectedCanvas');
+    const compareSelectedCtx = compareSelectedCanvas.getContext('2d');
     const compareSelectedLabel = document.getElementById('compareSelectedLabel');
-    const compareEarthCircle = document.getElementById('compareEarthCircle');
+    const compareEarthCanvas = document.getElementById('compareEarthCanvas');
+    const compareEarthCtx = compareEarthCanvas.getContext('2d');
     const sizeSummary = document.getElementById('sizeSummary');
     const moonsSectionTitle = document.getElementById('moonsSectionTitle');
     const moonCountPill = document.getElementById('moonCountPill');
     const moonsText = document.getElementById('moonsText');
     const factsList = document.getElementById('factsList');
+
+    /* =========================================================================
+       OFFSCREEN EARTH EQUIRECTANGULAR TEXTURES & 3D SPHERICAL PROJECTION
+       ========================================================================= */
+    const EARTH_TEX_W = 512;
+    const EARTH_TEX_H = 256;
+    let earthSurfacePixels = null;
+    let earthLandMask = null;
+    let earthCityMask = null;
+    let earthCloudPixels = null;
+
+    const earthRenderBuffers = {
+      orbit: null,
+      badge: null,
+      compareSel: null,
+      compareEarth: null
+    };
+
+    function valueNoise2D(x, y, seed) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const hash = (ix, iy) => {
+        let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        n = (n ^ (n >>> 13)) * 1274126177;
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+      };
+      const u = xf * xf * (3 - 2 * xf);
+      const v = yf * yf * (3 - 2 * yf);
+      const a = hash(xi, yi);
+      const b = hash(xi + 1, yi);
+      const c = hash(xi, yi + 1);
+      const d = hash(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
+
+    function fbm2D(x, y, seed) {
+      return (
+        valueNoise2D(x, y, seed) * 0.55 +
+        valueNoise2D(x * 2.1, y * 2.1, seed + 17) * 0.3 +
+        valueNoise2D(x * 4.3, y * 4.3, seed + 43) * 0.15
+      );
+    }
+
+    function initEarthTextures() {
+      const surfCanvas = document.createElement('canvas');
+      surfCanvas.width = EARTH_TEX_W;
+      surfCanvas.height = EARTH_TEX_H;
+      const sCtx = surfCanvas.getContext('2d');
+
+      // 1. Deep navy-to-cerulean ocean gradient
+      const oceanGrad = sCtx.createLinearGradient(0, 0, 0, EARTH_TEX_H);
+      oceanGrad.addColorStop(0, '#091b3f');
+      oceanGrad.addColorStop(0.22, '#0a2f66');
+      oceanGrad.addColorStop(0.5, '#0b4b8c');
+      oceanGrad.addColorStop(0.78, '#0a2f66');
+      oceanGrad.addColorStop(1, '#091b3f');
+      sCtx.fillStyle = oceanGrad;
+      sCtx.fillRect(0, 0, EARTH_TEX_W, EARTH_TEX_H);
+
+      // Recognisable continent polygons in equirectangular projection (512x256)
+      const continents = [
+        // North America
+        { pts: [[38,44],[68,36],[104,34],[144,44],[164,62],[152,78],[132,96],[114,108],[108,120],[92,110],[82,92],[62,74],[44,60]], fill: '#226b36' },
+        // Greenland
+        { pts: [[180,22],[214,18],[226,32],[208,48],[184,42]], fill: '#e2e8f0' },
+        // South America
+        { pts: [[148,122],[172,120],[204,136],[208,158],[192,184],[176,208],[164,202],[158,176],[146,144]], fill: '#197334' },
+        // Africa
+        { pts: [[232,84],[266,80],[298,86],[316,104],[328,116],[316,136],[304,162],[288,180],[272,178],[266,154],[252,130],[230,114]], fill: '#1d6f33' },
+        // Europe
+        { pts: [[236,78],[242,58],[262,42],[292,38],[308,52],[302,74],[278,80],[252,78]], fill: '#2b6f3d' },
+        // UK & Ireland
+        { pts: [[232,56],[240,52],[242,64],[234,66]], fill: '#2f7842' },
+        // Asia (Eurasia)
+        { pts: [[302,42],[356,34],[418,38],[468,46],[478,62],[452,82],[436,104],[412,116],[382,114],[366,128],[346,112],[322,100],[306,82]], fill: '#286836' },
+        // Arabian Peninsula
+        { pts: [[308,88],[332,86],[344,104],[326,112]], fill: '#c89b58' },
+        // Japan & Indonesia islands
+        { pts: [[454,68],[464,66],[460,82],[450,84]], fill: '#2d753d' },
+        { pts: [[396,128],[426,126],[438,136],[404,138]], fill: '#1d7536' },
+        // Australia
+        { pts: [[416,154],[444,148],[470,158],[472,182],[448,192],[420,184]], fill: '#b86f38' },
+        // Madagascar
+        { pts: [[318,154],[326,152],[324,172],[316,170]], fill: '#2c783e' }
+      ];
+
+      // Turquoise coastal shallows halo around continents
+      sCtx.save();
+      sCtx.lineJoin = 'round';
+      sCtx.lineWidth = 6;
+      sCtx.strokeStyle = 'rgba(20, 184, 166, 0.34)';
+      continents.forEach(c => {
+        sCtx.beginPath();
+        c.pts.forEach(([px, py], idx) => (idx === 0 ? sCtx.moveTo(px, py) : sCtx.lineTo(px, py)));
+        sCtx.closePath();
+        sCtx.stroke();
+      });
+      sCtx.restore();
+
+      // Base continent fills
+      continents.forEach(c => {
+        sCtx.fillStyle = c.fill;
+        sCtx.beginPath();
+        c.pts.forEach(([px, py], idx) => (idx === 0 ? sCtx.moveTo(px, py) : sCtx.lineTo(px, py)));
+        sCtx.closePath();
+        sCtx.fill();
+      });
+
+      // Biome detail overlays: Sahara Desert, Arabian/Asian steppes, Andes, Amazon, Outback
+      const biomes = [
+        // Sahara sandy tan
+        { x: 274, y: 96, rx: 38, ry: 13, rot: 0.04, col: '#d4a359' },
+        // Kalahari / Namib
+        { x: 278, y: 164, rx: 12, ry: 10, rot: -0.2, col: '#b88b4a' },
+        // North American Rockies / Southwest desert
+        { x: 86, y: 74, rx: 16, ry: 18, rot: -0.25, col: '#9c834c' },
+        // South American Andes
+        { x: 158, y: 162, rx: 8, ry: 34, rot: 0.12, col: '#8d6e47' },
+        // Amazon rainforest
+        { x: 178, y: 138, rx: 20, ry: 14, rot: 0, col: '#145a28' },
+        // Central Asian desert / Himalayas
+        { x: 378, y: 78, rx: 34, ry: 15, rot: -0.05, col: '#b29763' },
+        // Australian greener east coast
+        { x: 462, y: 170, rx: 9, ry: 14, rot: 0.1, col: '#3b7c38' }
+      ];
+      biomes.forEach(b => {
+        sCtx.save();
+        sCtx.translate(b.x, b.y);
+        sCtx.rotate(b.rot);
+        const bg = sCtx.createRadialGradient(0, 0, 1, 0, 0, Math.max(b.rx, b.ry));
+        bg.addColorStop(0, b.col);
+        bg.addColorStop(1, 'rgba(0,0,0,0)');
+        sCtx.fillStyle = bg;
+        sCtx.scale(1, b.ry / b.rx);
+        sCtx.beginPath();
+        sCtx.arc(0, 0, b.rx, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.restore();
+      });
+
+      // Polar Ice Caps (Arctic & Antarctica with wavy natural coastline)
+      sCtx.fillStyle = '#f1f5f9';
+      sCtx.beginPath();
+      sCtx.moveTo(0, 0);
+      sCtx.lineTo(EARTH_TEX_W, 0);
+      for (let x = EARTH_TEX_W; x >= 0; x -= 8) {
+        const yEdge = 17 + Math.sin(x * 0.05) * 4 + Math.cos(x * 0.13) * 2.5;
+        sCtx.lineTo(x, yEdge);
+      }
+      sCtx.closePath();
+      sCtx.fill();
+
+      sCtx.fillStyle = '#f8fafc';
+      sCtx.beginPath();
+      sCtx.moveTo(0, EARTH_TEX_H);
+      sCtx.lineTo(EARTH_TEX_W, EARTH_TEX_H);
+      for (let x = EARTH_TEX_W; x >= 0; x -= 8) {
+        const yEdge = EARTH_TEX_H - 21 - Math.sin(x * 0.045 + 1.2) * 5 - Math.cos(x * 0.11) * 3;
+        sCtx.lineTo(x, yEdge);
+      }
+      sCtx.closePath();
+      sCtx.fill();
+
+      // Extract & add natural speckled biome/terrain noise + masks
+      const img = sCtx.getImageData(0, 0, EARTH_TEX_W, EARTH_TEX_H);
+      const data = img.data;
+      const totalPx = EARTH_TEX_W * EARTH_TEX_H;
+      earthLandMask = new Uint8Array(totalPx);
+      earthCityMask = new Uint8Array(totalPx);
+
+      const cityHubs = [
+        [258, 60], [282, 56], [248, 68], [296, 62], // Europe
+        [124, 68], [108, 72], [84, 74], [116, 82],  // North America
+        [192, 166], [178, 178],                     // South America
+        [292, 92], [254, 118], [282, 166],          // Africa
+        [364, 96], [428, 78], [456, 72], [412, 102] // Asia & Japan
+      ];
+
+      for (let y = 0; y < EARTH_TEX_H; y++) {
+        for (let x = 0; x < EARTH_TEX_W; x++) {
+          const idx = y * EARTH_TEX_W + x;
+          const p = idx * 4;
+          const r = data[p];
+          const g = data[p + 1];
+          const b = data[p + 2];
+
+          const isIce = r > 205 && g > 210 && b > 215;
+          const isOcean = !isIce && b > r + 15 && b > g + 8;
+          earthLandMask[idx] = isIce ? 2 : (isOcean ? 0 : 1);
+
+          // Multi-octave terrain/biome noise
+          const n = fbm2D(x * 0.09, y * 0.09, 101) - 0.5;
+          const micro = (valueNoise2D(x * 0.45, y * 0.45, 307) - 0.5);
+          const delta = isOcean ? n * 14 : (isIce ? n * 10 : n * 34 + micro * 16);
+
+          data[p] = Math.max(0, Math.min(255, Math.round(r + delta)));
+          data[p + 1] = Math.max(0, Math.min(255, Math.round(g + delta)));
+          data[p + 2] = Math.max(0, Math.min(255, Math.round(b + delta * (isOcean ? 1.15 : 0.7))));
+
+          // Pre-bake subtle city-light clusters on populated land
+          if (earthLandMask[idx] === 1) {
+            let cityVal = 0;
+            for (let c = 0; c < cityHubs.length; c++) {
+              const dx = x - cityHubs[c][0];
+              const dy = y - cityHubs[c][1];
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 144) {
+                const spark = valueNoise2D(x * 0.85, y * 0.85, 709);
+                if (spark > 0.62) {
+                  cityVal = Math.max(cityVal, Math.round((1 - d2 / 144) * (spark - 0.6) * 600));
+                }
+              }
+            }
+            earthCityMask[idx] = Math.min(255, cityVal);
+          }
+        }
+      }
+      earthSurfacePixels = data;
+
+      // 2. Pre-render wispy, swirling Cloud Map (512x256)
+      earthCloudPixels = new Uint8Array(totalPx);
+      for (let y = 0; y < EARTH_TEX_H; y++) {
+        const latNorm = (y / EARTH_TEX_H - 0.5) * 2; // -1..1
+        // Weather bands: ITCZ near equator + mid-latitude storm tracks
+        const band = 0.55 + 0.45 * Math.cos(latNorm * Math.PI * 2.2);
+        for (let x = 0; x < EARTH_TEX_W; x++) {
+          // Wrap-safe horizontal swirl coordinates
+          const angle = (x / EARTH_TEX_W) * Math.PI * 2;
+          const wx = Math.cos(angle) * 2.4 + 4.0;
+          const wz = Math.sin(angle) * 2.4 + 4.0;
+          const swirl = fbm2D(wx * 1.4 + Math.sin(y * 0.08) * 0.45, y * 0.055 + wz * 0.5, 503);
+          const wisp = fbm2D(wx * 3.1, y * 0.14 + wz * 1.1, 887);
+          const val = (swirl * 0.68 + wisp * 0.32) * band;
+          const alpha = val > 0.43 ? Math.min(225, Math.round((val - 0.43) * 520)) : 0;
+          earthCloudPixels[y * EARTH_TEX_W + x] = alpha;
+        }
+      }
+    }
+
+    function getEarthBuffer(key, pxSize) {
+      let buf = earthRenderBuffers[key];
+      if (!buf || buf.size !== pxSize) {
+        const c = document.createElement('canvas');
+        c.width = pxSize;
+        c.height = pxSize;
+        const bCtx = c.getContext('2d');
+        buf = {
+          size: pxSize,
+          canvas: c,
+          ctx: bCtx,
+          imgData: bCtx.createImageData(pxSize, pxSize)
+        };
+        earthRenderBuffers[key] = buf;
+      }
+      return buf;
+    }
+
+    function renderEarthSphere(targetCtx, r, t, isBadge, sunAngle, bufKey) {
+      if (!earthSurfacePixels || !earthCloudPixels) return;
+
+      // Render crisp 2x pixels for badge/compare, 1.5x for orbit
+      const scale = (isBadge || bufKey === 'compareSel' || bufKey === 'compareEarth') ? 2 : 1.5;
+      const pxSize = Math.max(18, Math.ceil(r * 2 * scale));
+      const buf = getEarthBuffer(bufKey, pxSize);
+      const out = buf.imgData.data;
+
+      const half = pxSize * 0.5;
+      const invHalf = 1 / half;
+      const sx = Math.cos(sunAngle) * 0.78;
+      const sy = Math.sin(sunAngle) * 0.78;
+      const sz = 0.625;
+      const sLen = Math.hypot(sx, sy, sz);
+      const ux = sx / sLen;
+      const uy = sy / sLen;
+      const uz = sz / sLen;
+
+      const rotSurf = (t * (isBadge ? 0.045 : 0.032)) % 1;
+      const rotCloud = (t * (isBadge ? 0.062 : 0.044)) % 1;
+      const showCities = isBadge;
+
+      for (let py = 0; py < pxSize; py++) {
+        const ny = (py + 0.5) * invHalf - 1;
+        const ny2 = ny * ny;
+        const lat = Math.asin(Math.max(-1, Math.min(1, ny)));
+        const texY = Math.min(EARTH_TEX_H - 1, Math.max(0, Math.floor((0.5 + lat / Math.PI) * EARTH_TEX_H)));
+        const rowOffset = texY * EARTH_TEX_W;
+
+        for (let px = 0; px < pxSize; px++) {
+          const outIdx = (py * pxSize + px) * 4;
+          const nx = (px + 0.5) * invHalf - 1;
+          const d2 = nx * nx + ny2;
+
+          if (d2 >= 1) {
+            out[outIdx + 3] = 0;
+            continue;
+          }
+
+          const nz = Math.sqrt(1 - d2);
+          const lon = Math.atan2(nx, nz); // -PI/2 .. PI/2
+          let uS = (lon / (Math.PI * 2) + rotSurf + 1) % 1;
+          let uC = (lon / (Math.PI * 2) + rotCloud + 1) % 1;
+
+          const txS = Math.floor(uS * EARTH_TEX_W) & 511;
+          const txC = Math.floor(uC * EARTH_TEX_W) & 511;
+
+          const surfIdx = rowOffset + txS;
+          const s4 = surfIdx * 4;
+
+          let cr = earthSurfacePixels[s4];
+          let cg = earthSurfacePixels[s4 + 1];
+          let cb = earthSurfacePixels[s4 + 2];
+
+          // Blend drifting cloud layer
+          const cloudAlpha = earthCloudPixels[rowOffset + txC] / 255;
+          if (cloudAlpha > 0) {
+            cr = cr + (250 - cr) * cloudAlpha;
+            cg = cg + (252 - cg) * cloudAlpha;
+            cb = cb + (255 - cb) * cloudAlpha;
+          }
+
+          // Lambertian day/night terminator + limb darkening
+          const dot = nx * ux + ny * uy + nz * uz;
+          const tNorm = Math.max(0, Math.min(1, (dot + 0.16) / 0.52));
+          const light = tNorm * tNorm * (3 - 2 * tNorm);
+          const ambient = 0.085;
+          const limb = Math.pow(nz, 0.28);
+          const shade = (ambient + (1 - ambient) * light) * limb;
+
+          let fr = cr * shade;
+          let fg = cg * shade;
+          let fb = cb * shade;
+
+          // Subtle ocean specular glint on sunlit side
+          if (earthLandMask[surfIdx] === 0 && dot > 0.05 && cloudAlpha < 0.35) {
+            const rz = 2 * dot * nz - uz;
+            if (rz > 0) {
+              const spec = Math.pow(rz, 26) * 115 * (1 - cloudAlpha);
+              fr += spec * 0.85;
+              fg += spec * 0.95;
+              fb += spec;
+            }
+          }
+
+          // Faint warm golden city lights on the dark night side in badge view
+          if (showCities && light < 0.28) {
+            const cityVal = earthCityMask[surfIdx];
+            if (cityVal > 0) {
+              const nightStrength = (1 - light / 0.28) * (cityVal / 255);
+              fr += 253 * nightStrength * 0.9;
+              fg += 215 * nightStrength * 0.85;
+              fb += 85 * nightStrength * 0.5;
+            }
+          }
+
+          // Thin Rayleigh sky-blue atmospheric Fresnel rim
+          const fresnel = Math.pow(1 - nz, 3.1);
+          const atmoWeight = fresnel * (0.24 + 0.76 * Math.max(0, dot + 0.3));
+          fr = fr + (78 - fr) * atmoWeight * 0.85;
+          fg = fg + (186 - fg) * atmoWeight * 0.85;
+          fb = fb + (255 - fb) * atmoWeight * 0.88;
+
+          // Anti-aliased outer edge
+          const edgeAlpha = d2 > 0.94 ? Math.max(0, (1 - d2) / 0.06) : 1;
+
+          out[outIdx] = Math.min(255, fr);
+          out[outIdx + 1] = Math.min(255, fg);
+          out[outIdx + 2] = Math.min(255, fb);
+          out[outIdx + 3] = Math.round(255 * edgeAlpha);
+        }
+      }
+
+      buf.ctx.putImageData(buf.imgData, 0, 0);
+
+      // Soft outer Rayleigh glow halo behind the globe
+      const halo = targetCtx.createRadialGradient(0, 0, r * 0.88, 0, 0, r * 1.13);
+      halo.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+      halo.addColorStop(0.6, 'rgba(56, 189, 248, 0.12)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      targetCtx.fillStyle = halo;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 1.13, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.drawImage(buf.canvas, -r, -r, r * 2, r * 2);
+    }
 
     /* =========================================================================
        OFFSCREEN MILKY WAY CACHE & HERO STARS
@@ -1809,9 +2201,18 @@
     /* =========================================================================
        PLANET DRAWING ROUTINES (USED FOR BOTH MAIN CANVAS & INFO BADGE)
        ========================================================================= */
-    function drawDetailedBody(targetCtx, body, x, y, r, t, isBadge) {
+    function drawDetailedBody(targetCtx, body, x, y, r, t, isBadge, bufKey) {
       targetCtx.save();
       targetCtx.translate(x, y);
+
+      if (body.id === 'earth') {
+        const sunAngle = (isBadge || bufKey === 'compareSel' || bufKey === 'compareEarth')
+          ? -2.35
+          : Math.atan2(centerY - y, centerX - x);
+        renderEarthSphere(targetCtx, r, t, isBadge, sunAngle, bufKey || (isBadge ? 'badge' : 'orbit'));
+        targetCtx.restore();
+        return;
+      }
 
       if (body.id === 'sun') {
         // Animated solar corona glow
@@ -1960,137 +2361,6 @@
           targetCtx.quadraticCurveTo(0, i * r * 0.38 + Math.sin(t + i) * r * 0.18, r, i * r * 0.38);
           targetCtx.stroke();
         }
-      } else if (body.id === 'earth') {
-        // 1. Deep cobalt-to-cerulean ocean gradient
-        const sunAngle = isBadge ? -2.35 : Math.atan2(centerY - y, centerX - x);
-        const sunDirX = Math.cos(sunAngle);
-        const sunDirY = Math.sin(sunAngle);
-
-        const oceanGrad = targetCtx.createRadialGradient(
-          sunDirX * r * 0.32, sunDirY * r * 0.32, r * 0.08,
-          0, 0, r * 1.05
-        );
-        oceanGrad.addColorStop(0, '#38bdf8');
-        oceanGrad.addColorStop(0.45, '#0284c7');
-        oceanGrad.addColorStop(0.8, '#1e3a8a');
-        oceanGrad.addColorStop(1, '#0c1e4a');
-        targetCtx.fillStyle = oceanGrad;
-        targetCtx.fillRect(-r, -r, r * 2, r * 2);
-
-        // Soft specular sunlight reflection on the ocean
-        const spec = targetCtx.createRadialGradient(
-          sunDirX * r * 0.38, sunDirY * r * 0.38, 0,
-          sunDirX * r * 0.38, sunDirY * r * 0.38, r * 0.55
-        );
-        spec.addColorStop(0, 'rgba(224, 242, 254, 0.36)');
-        spec.addColorStop(1, 'rgba(224, 242, 254, 0)');
-        targetCtx.fillStyle = spec;
-        targetCtx.fillRect(-r, -r, r * 2, r * 2);
-
-        // 2. Rotating organic continents (seamless horizontal wrap)
-        const wrapSpan = r * 3.8;
-        const contSpeed = isBadge ? 0.22 : 0.14;
-        const contShift = ((t * r * contSpeed) % wrapSpan);
-
-        for (let rep = -1; rep <= 1; rep++) {
-          const ox = contShift + rep * wrapSpan;
-
-          // Landmass 1: Americas-inspired curving continent
-          targetCtx.fillStyle = '#16a34a';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox - r * 0.95, -r * 0.26, r * 0.36, r * 0.26, -0.35, 0, Math.PI * 2);
-          targetCtx.fill();
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox - r * 0.72, r * 0.22, r * 0.22, r * 0.32, 0.2, 0, Math.PI * 2);
-          targetCtx.fill();
-
-          // Landmass 2: Africa & Eurasia with Sahara desert ochre blend
-          targetCtx.fillStyle = '#15803d';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox + r * 0.22, -r * 0.24, r * 0.48, r * 0.28, 0.12, 0, Math.PI * 2);
-          targetCtx.fill();
-          targetCtx.fillStyle = '#22c55e';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox + r * 0.14, r * 0.18, r * 0.26, r * 0.32, -0.15, 0, Math.PI * 2);
-          targetCtx.fill();
-
-          // Warm tan/ochre desert region (Sahara / Arabian desert)
-          targetCtx.fillStyle = 'rgba(217, 165, 91, 0.78)';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox + r * 0.12, -r * 0.04, r * 0.22, r * 0.13, 0.08, 0, Math.PI * 2);
-          targetCtx.fill();
-
-          // Landmass 3: Australia-inspired island continent
-          targetCtx.fillStyle = '#ca8a04';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox + r * 0.92, r * 0.26, r * 0.2, r * 0.14, -0.25, 0, Math.PI * 2);
-          targetCtx.fill();
-          targetCtx.fillStyle = '#22c55e';
-          targetCtx.beginPath();
-          targetCtx.ellipse(ox + r * 0.96, r * 0.22, r * 0.14, r * 0.08, -0.25, 0, Math.PI * 2);
-          targetCtx.fill();
-        }
-
-        // 3. Polar ice caps (Arctic & Antarctic)
-        targetCtx.fillStyle = 'rgba(240, 249, 255, 0.9)';
-        targetCtx.beginPath();
-        targetCtx.ellipse(0, -r * 0.94, r * 0.72, r * 0.22, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-        targetCtx.beginPath();
-        targetCtx.ellipse(0, r * 0.95, r * 0.78, r * 0.21, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        // 4. Drifting semi-transparent cloud wisps & storm curls (faster than land)
-        const cloudShift = ((t * r * (contSpeed * 1.45)) % wrapSpan);
-        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.46)';
-        for (let rep = -1; rep <= 1; rep++) {
-          const cx = cloudShift + rep * wrapSpan;
-          targetCtx.beginPath();
-          targetCtx.ellipse(cx - r * 0.5, -r * 0.35, r * 0.45, r * 0.09, -0.15, 0, Math.PI * 2);
-          targetCtx.fill();
-          targetCtx.beginPath();
-          targetCtx.ellipse(cx + r * 0.35, r * 0.06, r * 0.52, r * 0.1, 0.12, 0, Math.PI * 2);
-          targetCtx.fill();
-          targetCtx.beginPath();
-          targetCtx.ellipse(cx - r * 0.15, r * 0.45, r * 0.38, r * 0.08, -0.08, 0, Math.PI * 2);
-          targetCtx.fill();
-        }
-
-        // 5. Curved day/night shadow oriented away from the Sun
-        const nightX = -sunDirX * r * 0.52;
-        const nightY = -sunDirY * r * 0.52;
-        const nightGrad = targetCtx.createRadialGradient(
-          sunDirX * r * 0.45, sunDirY * r * 0.45, r * 0.35,
-          nightX, nightY, r * 1.35
-        );
-        nightGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        nightGrad.addColorStop(0.55, 'rgba(2, 6, 23, 0.25)');
-        nightGrad.addColorStop(1, 'rgba(2, 6, 23, 0.82)');
-        targetCtx.fillStyle = nightGrad;
-        targetCtx.fillRect(-r, -r, r * 2, r * 2);
-
-        // Faint warm golden city lights on the night side when viewed in the info badge
-        if (isBadge) {
-          const cityDots = [
-            [0.35, 0.18], [0.46, 0.26], [0.24, 0.38], [0.54, 0.08],
-            [0.42, 0.44], [0.16, 0.52], [0.58, 0.32], [0.3, 0.28]
-          ];
-          cityDots.forEach(([lx, ly], idx) => {
-            const twinkle = 0.55 + 0.45 * Math.sin(t * 2.4 + idx * 1.3);
-            targetCtx.fillStyle = 'rgba(253, 224, 71, ' + (0.65 * twinkle).toFixed(2) + ')';
-            targetCtx.beginPath();
-            targetCtx.arc(lx * r, ly * r, Math.max(0.8, r * 0.028), 0, Math.PI * 2);
-            targetCtx.fill();
-          });
-        }
-
-        // 6. Luminous sky-blue atmospheric Fresnel rim glow
-        const atmo = targetCtx.createRadialGradient(0, 0, r * 0.76, 0, 0, r);
-        atmo.addColorStop(0, 'rgba(56, 189, 248, 0)');
-        atmo.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
-        atmo.addColorStop(1, 'rgba(125, 211, 252, 0.65)');
-        targetCtx.fillStyle = atmo;
-        targetCtx.fillRect(-r, -r, r * 2, r * 2);
       } else if (body.id === 'moon') {
         // Silvery-grey lunar regolith gradient
         const sunAngle = isBadge ? -2.35 : Math.atan2(centerY - y, centerX - x);
@@ -2708,17 +2978,30 @@
         }
       });
 
-      // Animate Info Panel Badge if open
+      // Animate Info Panel Badge & Size Comparison Canvases if open
       if (state.selectedId) {
+        const earthBody = SOLAR_BODIES.find(b => b.id === 'earth');
+        compareSelectedCtx.setTransform(2, 0, 0, 2, 0, 0);
+        compareSelectedCtx.clearRect(0, 0, 100, 84);
+        compareEarthCtx.setTransform(2, 0, 0, 2, 0, 0);
+        compareEarthCtx.clearRect(0, 0, 100, 84);
+
         if (state.selectedId === MILKY_WAY_DATA.id) {
           badgeCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
           drawMilkyWayBadge(badgeCtx, 82, 82, 46, state.time);
+          drawMilkyWayBadge(compareSelectedCtx, 50, 42, state.compareSelR, state.time);
         } else {
           const selectedBody = SOLAR_BODIES.find(b => b.id === state.selectedId);
           if (selectedBody) {
             badgeCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
-            drawDetailedBody(badgeCtx, selectedBody, 82, 82, 42, state.time, true);
+            drawDetailedBody(badgeCtx, selectedBody, 82, 82, 42, state.time, true, 'badge');
+            const selDrawR = selectedBody.hasRing ? Math.min(24, state.compareSelR) : state.compareSelR;
+            drawDetailedBody(compareSelectedCtx, selectedBody, 50, 42, selDrawR, state.time, false, 'compareSel');
           }
+        }
+
+        if (earthBody) {
+          drawDetailedBody(compareEarthCtx, earthBody, 50, 42, state.compareEarthR, state.time, false, 'compareEarth');
         }
       }
 
@@ -2785,7 +3068,6 @@
       statYear.textContent = body.yearLength;
 
       // Size Comparison Widget
-      const earthBody = SOLAR_BODIES.find(b => b.id === 'earth');
       let selPx = 38;
       let earthPx = 38;
 
@@ -2794,12 +3076,12 @@
         selPx = 68;
         earthPx = 6;
       } else {
-        const formattedKm = body.diameterKm.toLocaleString('en-ZA') + ' km';
+        const formattedKm = body.diameterKm.toLocaleString('en-US') + ' km';
         compareSelectedLabel.innerHTML = body.shortName + '<br />' + formattedKm;
 
         if (body.id === 'sun') {
-          selPx = 68;
-          earthPx = 8;
+          selPx = 64;
+          earthPx = 10;
         } else if (body.earthRatio > 1) {
           selPx = 64;
           earthPx = Math.max(10, Math.round(64 / Math.min(body.earthRatio, 8)));
@@ -2807,19 +3089,14 @@
           earthPx = 56;
           selPx = Math.max(14, Math.round(56 * body.earthRatio));
         } else {
-          selPx = 48;
-          earthPx = 48;
+          selPx = 52;
+          earthPx = 52;
         }
       }
 
       sizeSummary.textContent = body.sizeComparisonText;
-      compareSelectedCircle.style.width = selPx + 'px';
-      compareSelectedCircle.style.height = selPx + 'px';
-      compareSelectedCircle.style.background = body.compareBg;
-
-      compareEarthCircle.style.width = earthPx + 'px';
-      compareEarthCircle.style.height = earthPx + 'px';
-      compareEarthCircle.style.background = earthBody.compareBg;
+      state.compareSelR = selPx * 0.5;
+      state.compareEarthR = earthPx * 0.5;
 
       // Moons / Neighbourhood Section
       if (isMilkyWay) {
@@ -3140,6 +3417,7 @@
        ========================================================================= */
     window.onload = function () {
       buildDock();
+      initEarthTextures();
       initAsteroids();
       resizeCanvas(true);
       initMilkyWayCache(true);
