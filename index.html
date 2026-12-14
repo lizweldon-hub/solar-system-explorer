@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Solar System Explorer for Kids</title>
+  <!-- Friendly rounded typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================
+       ROOT VARIABLES & GLOBAL RESET
+       ========================================= */
+    :root {
+      --bg-deep: #050816;
+      --bg-panel: rgba(15, 23, 48, 0.88);
+      --bg-card: rgba(24, 35, 70, 0.72);
+      --border-glow: rgba(125, 211, 252, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent-sun: #fbbf24;
+      --accent-cyan: #38bdf8;
+      --accent-purple: #a78bfa;
+      --accent-green: #34d399;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    /* =========================================
+       MAIN SPACE CANVAS
+       ========================================= */
+    #spaceCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #spaceCanvas.hovering-planet {
+      cursor: pointer;
+    }
+
+    /* =========================================
+       TOP HUD CONTROLS
+       ========================================= */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-glow);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-icon {
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #fde68a, #7dd3fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-glow);
+      border-radius: var(--radius-pill);
+      padding: 6px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text-main);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(56, 189, 248, 0.3);
+      transform: translateY(-1px) scale(1.03);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+      color: #0f172a;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .speed-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 90px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fbbf24;
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .speed-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .speed-label-tag {
+      min-width: 52px;
+      text-align: center;
+      color: #fde68a;
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .progress-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.25), rgba(56, 189, 248, 0.25));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(167, 139, 250, 0.5);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.3s var(--spring);
+    }
+
+    .progress-badge.pop {
+      transform: scale(1.12);
+    }
+
+    .progress-badge.complete {
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      border-color: #fde68a;
+      color: #fff;
+    }
+
+    /* =========================================
+       MILKY WAY GALAXY CHIP
+       ========================================= */
+    .milky-way-chip {
+      position: fixed;
+      top: 74px;
+      left: 16px;
+      z-index: 18;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.78), rgba(49, 46, 129, 0.62));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(167, 139, 250, 0.45);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px 7px 11px;
+      color: #e0e7ff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.28), 0 6px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s var(--spring), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .milky-way-chip:hover {
+      transform: translateY(-2px) scale(1.04);
+      border-color: rgba(253, 230, 138, 0.72);
+      box-shadow: 0 0 24px rgba(167, 139, 250, 0.5), 0 8px 22px rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+    }
+
+    .milky-way-chip:active {
+      transform: scale(0.96);
+    }
+
+    .milky-way-chip.selected {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.88), rgba(139, 92, 246, 0.78));
+      border-color: #fde68a;
+      color: #ffffff;
+      box-shadow: 0 0 26px rgba(253, 230, 138, 0.45);
+    }
+
+    .mw-cluster-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 45% 45%, rgba(253, 230, 138, 0.9), rgba(167, 139, 250, 0.45) 55%, rgba(30, 27, 75, 0.2) 100%);
+      box-shadow: 0 0 10px rgba(253, 230, 138, 0.45);
+      font-size: 0.78rem;
+      line-height: 1;
+    }
+
+    .mw-chip-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      color: #064e3b;
+      font-size: 0.65rem;
+      font-weight: 900;
+      opacity: 0;
+      transform: scale(0);
+      width: 0;
+      margin-left: -4px;
+      overflow: hidden;
+      transition: all 0.3s var(--spring);
+    }
+
+    .milky-way-chip.explored .mw-chip-check {
+      opacity: 1;
+      transform: scale(1);
+      width: 16px;
+      margin-left: 2px;
+    }
+
+    /* =========================================
+       BOTTOM QUICK-SELECT PLANET BAR
+       ========================================= */
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      max-width: calc(100vw - 24px);
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 26px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .bottom-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .dock-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 6px 10px;
+      min-width: 64px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: transform 0.22s var(--spring), background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .dock-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      transform: translateY(-4px);
+    }
+
+    .dock-item.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: #fff;
+      transform: translateY(-4px);
+    }
+
+    .dock-orb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .dock-orb.has-ring::after {
+      content: '';
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: 50%;
+      height: 8px;
+      margin-top: -4px;
+      border: 2.5px solid rgba(253, 230, 138, 0.85);
+      border-radius: 50%;
+      transform: rotate(-18deg);
+      pointer-events: none;
+    }
+
+    .dock-orb.uranus-ring::after {
+      border-color: rgba(165, 243, 252, 0.65);
+      border-width: 1.5px;
+      transform: rotate(75deg);
+    }
+
+    .dock-check {
+      position: absolute;
+      top: 3px;
+      right: 6px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      color: #064e3b;
+      font-size: 0.65rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.3s var(--spring);
+    }
+
+    .dock-item.explored .dock-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* =========================================
+       SLIDE-IN PLANET EXPLORER CARD
+       ========================================= */
+    .info-panel {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      bottom: 98px;
+      width: 400px;
+      max-width: calc(100vw - 32px);
+      z-index: 30;
+      background: rgba(13, 21, 45, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(125, 211, 252, 0.38);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.42s var(--spring), opacity 0.3s ease;
+    }
+
+    .info-panel.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .info-header {
+      position: relative;
+      padding: 18px 20px 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(167, 139, 250, 0.12));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.6);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s var(--spring), background 0.2s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(239, 68, 68, 0.75);
+      transform: scale(1.1);
+    }
+
+    #badgeCanvas {
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+      border-radius: 50%;
+    }
+
+    .header-text {
+      padding-right: 28px;
+    }
+
+    .planet-name {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #fff;
+    }
+
+    .planet-nickname {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fde68a;
+      margin-top: 2px;
+    }
+
+    .read-aloud-btn {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: linear-gradient(135deg, #34d399, #06b6d4);
+      color: #06281e;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.35);
+      transition: transform 0.2s var(--spring);
+    }
+
+    .read-aloud-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .read-aloud-btn.speaking {
+      background: linear-gradient(135deg, #fb7185, #f59e0b);
+      color: #fff;
+    }
+
+    .info-body {
+      padding: 16px 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(125, 211, 252, 0.35) transparent;
+    }
+
+    .info-section {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+    }
+
+    .section-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #7dd3fc;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Quick Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 12px;
+      padding: 9px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    /* Size Comparison Widget */
+    .size-compare-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 8px 4px 4px;
+    }
+
+    .size-circle-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .size-stage {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .compare-circle {
+      border-radius: 50%;
+      transition: width 0.4s var(--spring), height 0.4s var(--spring);
+      box-shadow: inset -4px -4px 10px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 255, 255, 0.15);
+    }
+
+    .size-caption {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .size-summary {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    /* Moons Section */
+    .moons-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .moon-count-pill {
+      background: rgba(167, 139, 250, 0.25);
+      border: 1px solid rgba(167, 139, 250, 0.5);
+      color: #e9d5ff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.9rem;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .moons-text {
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    /* Fun Facts List */
+    .facts-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .facts-list li {
+      position: relative;
+      padding-left: 24px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .facts-list li::before {
+      content: '★';
+      position: absolute;
+      left: 2px;
+      top: 1px;
+      color: #fbbf24;
+      font-size: 0.9rem;
+    }
+
+    /* =========================================
+       CELEBRATION TOAST BANNER
+       ========================================= */
+    .celebration-banner {
+      position: fixed;
+      top: 82px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 40;
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: var(--radius-pill);
+      border: 2px solid #fde68a;
+      box-shadow: 0 16px 40px rgba(236, 72, 153, 0.45);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.5s var(--spring), opacity 0.35s ease;
+    }
+
+    .celebration-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* =========================================
+       HELPER HINT PILL
+       ========================================= */
+    .hint-pill {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.82rem;
+      font-weight: 600;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .hint-pill.hidden {
+      opacity: 0;
+    }
+
+    /* =========================================
+       RESPONSIVE ADJUSTMENTS
+       ========================================= */
+    @media (max-width: 768px) {
+      .top-bar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        gap: 6px;
+      }
+
+      .brand-pill {
+        padding: 6px 12px;
+      }
+
+      .brand-title {
+        font-size: 0.95rem;
+      }
+
+      .controls-group {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+
+      .ctrl-btn {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+      }
+
+      .speed-slider {
+        width: 64px;
+      }
+
+      .progress-badge {
+        padding: 6px 12px;
+        font-size: 0.82rem;
+      }
+
+      .info-panel {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 88px;
+        width: auto;
+        max-width: none;
+        height: 62vh;
+        transform: translateY(120%);
+      }
+
+      .info-panel.open {
+        transform: translateY(0);
+      }
+
+      .dock-item {
+        min-width: 56px;
+        padding: 5px 7px;
+        font-size: 0.72rem;
+      }
+
+      .dock-orb {
+        width: 24px;
+        height: 24px;
+      }
+
+      .milky-way-chip {
+        padding: 5px 11px 5px 9px;
+        font-size: 0.8rem;
+        left: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Interactive 2.5D Space Canvas -->
+  <canvas id="spaceCanvas" aria-label="Interactive Solar System Simulator"></canvas>
+
+  <!-- Top Controls Bar -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <span class="brand-icon" aria-hidden="true">🚀</span>
+      <span class="brand-title font-display">Solar System Explorer</span>
+    </div>
+
+    <div class="controls-group">
+      <button id="playPauseBtn" class="ctrl-btn" type="button" aria-label="Pause or play orbits">
+        <span id="playPauseIcon">⏸</span>
+        <span id="playPauseText">Pause</span>
+      </button>
+
+      <div class="speed-control">
+        <label for="speedSlider">Speed:</label>
+        <input id="speedSlider" class="speed-slider" type="range" min="1" max="3" step="1" value="2" aria-label="Orbit speed" />
+        <span id="speedLabel" class="speed-label-tag">Normal</span>
+      </div>
+
+      <button id="labelsBtn" class="ctrl-btn active" type="button" aria-label="Show or hide planet labels">
+        🏷️ Labels
+      </button>
+    </div>
+
+    <div id="progressBadge" class="progress-badge" role="status" aria-live="polite">
+      <span>⭐</span>
+      <span id="progressText">Discoveries: 0/10</span>
+    </div>
+  </header>
+
+  <!-- Tappable Milky Way Galaxy Pill -->
+  <button id="milkyWayChip" class="milky-way-chip" type="button" aria-label="Explore The Milky Way Galaxy">
+    <span class="mw-cluster-icon" aria-hidden="true">🌌</span>
+    <span>Milky Way</span>
+    <span class="mw-chip-check" aria-hidden="true">✓</span>
+  </button>
+
+  <!-- Celebration Banner when all 10 discoveries are explored -->
+  <div id="celebrationBanner" class="celebration-banner" role="alert">
+    🌟 Amazing Space Explorer! You discovered all 9 worlds &amp; the Milky Way! 🌟
+  </div>
+
+  <!-- Gentle Helper Hint -->
+  <div id="hintPill" class="hint-pill">
+    Tap any planet or the Sun to explore its secrets!
+  </div>
+
+  <!-- Slide-in Planet Explorer Card -->
+  <aside id="infoPanel" class="info-panel" aria-hidden="true">
+    <div class="info-header">
+      <button id="closePanelBtn" class="close-btn" type="button" aria-label="Close planet card">✕</button>
+      <canvas id="badgeCanvas" width="164" height="164"></canvas>
+      <div class="header-text">
+        <h2 id="cardName" class="planet-name">Earth</h2>
+        <div id="cardNickname" class="planet-nickname">The Blue Marble</div>
+        <button id="readAloudBtn" class="read-aloud-btn" type="button">
+          <span id="readAloudIcon">🔊</span>
+          <span id="readAloudText">Read Aloud</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="info-body">
+      <!-- Quick Stats Grid -->
+      <section class="info-section">
+        <h3 class="section-title">📊 Quick Stats</h3>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div id="statLabelType" class="stat-label">Type</div>
+            <div id="statType" class="stat-value">Rocky Planet</div>
+          </div>
+          <div class="stat-box">
+            <div id="statLabelTemp" class="stat-label">Avg. Temperature</div>
+            <div id="statTemp" class="stat-value">15 °C</div>
+          </div>
+          <div class="stat-box">
+            <div id="statLabelDay" class="stat-label">Day Length</div>
+            <div id="statDay" class="stat-value">24 hours</div>
+          </div>
+          <div class="stat-box">
+            <div id="statLabelYear" class="stat-label">Year Length</div>
+            <div id="statYear" class="stat-value">365 days</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Size Comparison Widget -->
+      <section class="info-section">
+        <h3 class="section-title">📏 Size Comparison</h3>
+        <div class="size-compare-wrap">
+          <div class="size-circle-col">
+            <div class="size-stage">
+              <div id="compareSelectedCircle" class="compare-circle"></div>
+            </div>
+            <div id="compareSelectedLabel" class="size-caption">Earth<br />12,742 km</div>
+          </div>
+          <div class="size-circle-col">
+            <div class="size-stage">
+              <div id="compareEarthCircle" class="compare-circle"></div>
+            </div>
+            <div class="size-caption">Earth<br />12,742 km</div>
+          </div>
+        </div>
+        <div id="sizeSummary" class="size-summary">Our home planet!</div>
+      </section>
+
+      <!-- Moons / Neighbourhood Section -->
+      <section class="info-section">
+        <div class="moons-header-row">
+          <h3 id="moonsSectionTitle" class="section-title" style="margin-bottom: 0;">🌙 Moons</h3>
+          <span id="moonCountPill" class="moon-count-pill">1 Moon</span>
+        </div>
+        <p id="moonsText" class="moons-text"></p>
+      </section>
+
+      <!-- Fun Facts Section -->
+      <section class="info-section">
+        <h3 class="section-title">✨ Fun Facts</h3>
+        <ul id="factsList" class="facts-list"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Bottom Quick-Select Bar -->
+  <nav id="bottomDock" class="bottom-dock" aria-label="Quick select solar system bodies"></nav>
+
+  <script>
+    /* =========================================================================
+       SOLAR SYSTEM DATA (South African English, 2026 confirmed moon counts)
+       ========================================================================= */
+    const SOLAR_BODIES = [
+      {
+        id: 'sun',
+        name: 'The Sun',
+        shortName: 'Sun',
+        nickname: 'Our Blazing Star',
+        type: 'Yellow Dwarf Star',
+        diameterKm: 1392700,
+        earthRatio: 109,
+        sizeComparisonText: 'About 109 times wider than Earth!',
+        dayLength: '25 Earth days',
+        yearLength: '230 million years (around galaxy)',
+        avgTemp: '5,500 °C (surface)',
+        moonCount: 0,
+        moonsDescription: 'The Sun has 0 moons, because it is a star! Instead, 8 planets and countless comets and asteroids orbit around it.',
+        funFacts: [
+          'About 1.3 million Earths could fit inside the Sun if it were hollow.',
+          'Sunlight takes about 8 minutes and 20 seconds to travel all the way to Earth.',
+          'The Sun holds more than 99.8% of all the mass in our entire Solar System.'
+        ],
+        orbitFactor: 0,
+        radiusBase: 32,
+        orbitSpeed: 0,
+        initialAngle: 0,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #ea580c)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #ea580c)'
+      },
+      {
+        id: 'mercury',
+        name: 'Mercury',
+        shortName: 'Mercury',
+        nickname: 'The Swift Planet',
+        type: 'Rocky Planet',
+        diameterKm: 4879,
+        earthRatio: 0.38,
+        sizeComparisonText: 'A little more than one third the width of Earth.',
+        dayLength: '59 Earth days',
+        yearLength: '88 Earth days',
+        avgTemp: '167 °C',
+        moonCount: 0,
+        moonsDescription: 'Mercury has 0 moons. It is so close to the Sun that the Sun\'s strong gravity would pull any nearby moon away.',
+        funFacts: [
+          'Mercury is the fastest planet, zooming around the Sun at nearly 47 kilometres every second.',
+          'Even though it is closest to the Sun, it is not the hottest planet because it has almost no air to trap heat.',
+          'Its rocky surface is covered in craters from space rocks crashing into it billions of years ago.'
+        ],
+        orbitFactor: 0.145,
+        radiusBase: 7.5,
+        orbitSpeed: 1.65,
+        initialAngle: 0.7,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #d6d3d1, #78716c 70%, #44403c)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #d6d3d1, #78716c 70%, #44403c)'
+      },
+      {
+        id: 'venus',
+        name: 'Venus',
+        shortName: 'Venus',
+        nickname: 'The Cloud-Wrapped Furnace',
+        type: 'Rocky Planet',
+        diameterKm: 12104,
+        earthRatio: 0.95,
+        sizeComparisonText: 'Almost the exact same size as Earth!',
+        dayLength: '243 Earth days',
+        yearLength: '225 Earth days',
+        avgTemp: '464 °C',
+        moonCount: 0,
+        moonsDescription: 'Venus has 0 moons, making it and Mercury the only two planets in our Solar System without any moons.',
+        funFacts: [
+          'Venus spins backwards compared to most other planets, so the Sun rises in the west and sets in the east.',
+          'A single day on Venus is actually longer than its entire year!',
+          'Thick golden clouds trap heat like a blanket, making Venus the hottest planet in the Solar System.'
+        ],
+        orbitFactor: 0.225,
+        radiusBase: 11,
+        orbitSpeed: 1.18,
+        initialAngle: 2.3,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b 65%, #b45309)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #fef3c7, #f59e0b 65%, #b45309)'
+      },
+      {
+        id: 'earth',
+        name: 'Earth',
+        shortName: 'Earth',
+        nickname: 'The Blue Marble',
+        type: 'Rocky Planet',
+        diameterKm: 12742,
+        earthRatio: 1,
+        sizeComparisonText: 'This is our home planet, the benchmark for comparing all other worlds!',
+        dayLength: '24 hours',
+        yearLength: '365.25 days',
+        avgTemp: '15 °C',
+        moonCount: 1,
+        moonsDescription: 'Earth has 1 natural moon, simply called The Moon. It helps create ocean tides and keeps Earth\'s tilt steady.',
+        funFacts: [
+          'Earth is the only known planet with liquid water oceans on its surface and living creatures.',
+          'Our atmosphere acts like a giant invisible shield, burning up most tiny space rocks before they hit the ground.',
+          'Earth zooms around the Sun at about 107,000 kilometres per hour, yet we do not feel it moving!'
+        ],
+        orbitFactor: 0.315,
+        radiusBase: 12,
+        orbitSpeed: 0.92,
+        initialAngle: 4.1,
+        visualMoons: 1,
+        dockBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #38bdf8, #1d4ed8 65%, #1e3a8a)'
+      },
+      {
+        id: 'mars',
+        name: 'Mars',
+        shortName: 'Mars',
+        nickname: 'The Red Planet',
+        type: 'Rocky Planet',
+        diameterKm: 6779,
+        earthRatio: 0.53,
+        sizeComparisonText: 'About half the width of Earth.',
+        dayLength: '24.6 hours',
+        yearLength: '687 Earth days',
+        avgTemp: '-65 °C',
+        moonCount: 2,
+        moonsDescription: 'Mars has 2 small, potato-shaped moons named Phobos and Deimos.',
+        funFacts: [
+          'Mars gets its rusty red colour from iron-rich dust covering its rocky ground.',
+          'It is home to Olympus Mons, the tallest volcano in the Solar System, standing nearly three times taller than Mount Everest.',
+          'Robotic rovers like Perseverance and Curiosity drive around Mars taking photos and searching for signs of ancient water.'
+        ],
+        orbitFactor: 0.405,
+        radiusBase: 9.5,
+        orbitSpeed: 0.72,
+        initialAngle: 5.5,
+        visualMoons: 2,
+        dockBg: 'radial-gradient(circle at 35% 35%, #fdba74, #ea580c 60%, #9a3412)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #fdba74, #ea580c 60%, #9a3412)'
+      },
+      {
+        id: 'jupiter',
+        name: 'Jupiter',
+        shortName: 'Jupiter',
+        nickname: 'The King of Planets',
+        type: 'Gas Giant',
+        diameterKm: 139820,
+        earthRatio: 11,
+        sizeComparisonText: 'About 11 times wider than Earth!',
+        dayLength: '9.9 hours',
+        yearLength: '11.9 Earth years',
+        avgTemp: '-110 °C',
+        moonCount: 115,
+        moonsDescription: 'Jupiter has 115 confirmed moons! Its four biggest and most famous moons are Ganymede, Europa, Io, and Callisto.',
+        funFacts: [
+          'Jupiter is the largest planet in our Solar System and spins faster than any other planet.',
+          'The Great Red Spot is a giant swirling storm bigger than Earth that has been blowing for hundreds of years.',
+          'Ganymede, one of Jupiter\'s moons, is actually bigger than the planet Mercury.'
+        ],
+        orbitFactor: 0.54,
+        radiusBase: 22,
+        orbitSpeed: 0.44,
+        initialAngle: 1.4,
+        visualMoons: 4,
+        dockBg: 'linear-gradient(160deg, #fed7aa 15%, #c2410c 40%, #fef3c7 60%, #9a3412 85%)',
+        compareBg: 'linear-gradient(160deg, #fed7aa 15%, #c2410c 40%, #fef3c7 60%, #9a3412 85%)'
+      },
+      {
+        id: 'saturn',
+        name: 'Saturn',
+        shortName: 'Saturn',
+        nickname: 'The Ringed Giant',
+        type: 'Gas Giant',
+        diameterKm: 116460,
+        earthRatio: 9.1,
+        sizeComparisonText: 'About 9 times wider than Earth (not even counting its rings!).',
+        dayLength: '10.7 hours',
+        yearLength: '29.5 Earth years',
+        avgTemp: '-140 °C',
+        moonCount: 293,
+        moonsDescription: 'Saturn is the moon champion with 293 confirmed moons! Famous ones include Titan, Enceladus, and Rhea.',
+        funFacts: [
+          'Saturn\'s dazzling rings are made of billions of chunks of ice and rock, some as small as dust and others as big as houses.',
+          'Saturn is so light for its size that if you had a bathtub big enough, Saturn would float in water!',
+          'Its moon Titan has thick orange clouds and lakes filled with liquid methane instead of water.'
+        ],
+        orbitFactor: 0.695,
+        radiusBase: 19,
+        orbitSpeed: 0.31,
+        initialAngle: 3.4,
+        visualMoons: 3,
+        hasRing: true,
+        dockBg: 'radial-gradient(circle at 35% 35%, #fef08a, #d97706 70%, #92400e)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #fef08a, #d97706 70%, #92400e)'
+      },
+      {
+        id: 'uranus',
+        name: 'Uranus',
+        shortName: 'Uranus',
+        nickname: 'The Sideways Ice Giant',
+        type: 'Ice Giant',
+        diameterKm: 50724,
+        earthRatio: 4,
+        sizeComparisonText: 'About 4 times wider than Earth.',
+        dayLength: '17.2 hours',
+        yearLength: '84 Earth years',
+        avgTemp: '-195 °C',
+        moonCount: 29,
+        moonsDescription: 'Uranus has 29 confirmed moons, including Titania, Oberon, and Miranda, many named after characters in famous plays.',
+        funFacts: [
+          'Uranus is tilted completely on its side, so it looks like a giant cyan ball rolling around the Sun.',
+          'Its pale blue-green colour comes from methane gas in its icy atmosphere.',
+          'Uranus has 13 faint rings that loop vertically around the planet because of its sideways tilt.'
+        ],
+        orbitFactor: 0.83,
+        radiusBase: 14.5,
+        orbitSpeed: 0.21,
+        initialAngle: 5.1,
+        visualMoons: 2,
+        hasFaintRing: true,
+        dockBg: 'radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)'
+      },
+      {
+        id: 'neptune',
+        name: 'Neptune',
+        shortName: 'Neptune',
+        nickname: 'The Windy Blue World',
+        type: 'Ice Giant',
+        diameterKm: 49244,
+        earthRatio: 3.9,
+        sizeComparisonText: 'Almost 4 times wider than Earth.',
+        dayLength: '16.1 hours',
+        yearLength: '165 Earth years',
+        avgTemp: '-200 °C',
+        moonCount: 16,
+        moonsDescription: 'Neptune has 16 confirmed moons! Its largest moons include icy Triton and bumpy Proteus.',
+        funFacts: [
+          'Neptune has the fastest winds in the Solar System, blowing at over 2,000 kilometres per hour.',
+          'It is so far from the Sun that it takes 165 Earth years to finish just one lap!',
+          'Neptune was the first planet discovered using maths before anyone ever saw it through a telescope.'
+        ],
+        orbitFactor: 0.945,
+        radiusBase: 14,
+        orbitSpeed: 0.15,
+        initialAngle: 0.2,
+        visualMoons: 2,
+        dockBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)'
+      }
+    ];
+
+    const MILKY_WAY_DATA = {
+      id: 'milky-way',
+      name: 'The Milky Way Galaxy',
+      shortName: 'Milky Way',
+      nickname: 'Our Cosmic Home',
+      type: 'Barred Spiral Galaxy',
+      statLabels: ['Type', 'Stars', 'Width', 'Galactic Year'],
+      avgTemp: '100+ Billion',
+      dayLength: '~105,700 light-years',
+      yearLength: '~230 million yrs',
+      sizeComparisonText: 'Our entire Solar System is just one tiny speck inside the Orion Arm!',
+      moonsTitle: '🌌 Our Neighbourhood',
+      moonCountText: 'Orion Arm',
+      moonsDescription: 'Our Sun and all 8 planets live in a cosy spiral neighbourhood called the Orion Arm, about halfway out from the galaxy\'s glowing centre!',
+      funFacts: [
+        'The Milky Way is our giant home galaxy, packed with over 100 billion stars and likely even more planets!',
+        'It is so wide that even a beam of light travelling at 300,000 km per second takes over 100,000 years to cross from one side to the other.',
+        'On a dark, clear night away from city lights, you can see its misty band of stars stretching across the sky like spilled milk.'
+      ],
+      compareBg: 'radial-gradient(circle at 48% 48%, #fef3c7 0%, #c4b5fd 35%, #4338ca 72%, #1e1b4b 100%)'
+    };
+
+    const TOTAL_DISCOVERIES = SOLAR_BODIES.length + 1;
+
+    /* =========================================================================
+       APPLICATION STATE
+       ========================================================================= */
+    const state = {
+      isPlaying: true,
+      speedMultiplier: 1.0, // 0.35 (Slow), 1.0 (Normal), 2.4 (Fast)
+      showLabels: true,
+      selectedId: null,
+      hoveredId: null,
+      exploredIds: new Set(),
+      celebrated: false,
+      time: 0,
+      lastTimestamp: 0,
+      isSpeaking: false
+    };
+
+    // Canvas & layout metrics
+    const canvas = document.getElementById('spaceCanvas');
+    const ctx = canvas.getContext('2d');
+    const badgeCanvas = document.getElementById('badgeCanvas');
+    const badgeCtx = badgeCanvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let centerX = width / 2;
+    let centerY = height / 2;
+    let maxOrbitX = 300;
+    const TILT_RATIO = 0.62; // Creates the 2.5D perspective ellipse
+
+    // Background stars, Milky Way cache, hero stars & celebration particles
+    let stars = [];
+    let heroStars = [];
+    let particles = [];
+
+    const MW_BLEED = 48;
+    const FG_PARALLAX_MAX = 26;
+    const MW_PARALLAX_RATIO = 0.2;
+    const mwCanvas = document.createElement('canvas');
+    const mwCtx = mwCanvas.getContext('2d');
+    let lastMwW = 0;
+    let lastMwH = 0;
+    let lastMwDpr = 0;
+    let resizeDebounceTimer = null;
+
+    const parallax = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      targetY: 0
+    };
+
+    // Runtime orbital positions for hit-testing
+    const bodyPositions = {};
+    SOLAR_BODIES.forEach(b => {
+      bodyPositions[b.id] = {
+        angle: b.initialAngle,
+        x: 0,
+        y: 0,
+        r: b.radiusBase
+      };
+    });
+
+    /* =========================================================================
+       DOM ELEMENTS
+       ========================================================================= */
+    const topBar = document.querySelector('.top-bar');
+    const milkyWayChip = document.getElementById('milkyWayChip');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseText = document.getElementById('playPauseText');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedLabel = document.getElementById('speedLabel');
+    const labelsBtn = document.getElementById('labelsBtn');
+    const progressBadge = document.getElementById('progressBadge');
+    const progressText = document.getElementById('progressText');
+    const celebrationBanner = document.getElementById('celebrationBanner');
+    const hintPill = document.getElementById('hintPill');
+    const bottomDock = document.getElementById('bottomDock');
+
+    const infoPanel = document.getElementById('infoPanel');
+    const closePanelBtn = document.getElementById('closePanelBtn');
+    const cardName = document.getElementById('cardName');
+    const cardNickname = document.getElementById('cardNickname');
+    const readAloudBtn = document.getElementById('readAloudBtn');
+    const readAloudIcon = document.getElementById('readAloudIcon');
+    const readAloudText = document.getElementById('readAloudText');
+    const statLabelType = document.getElementById('statLabelType');
+    const statLabelTemp = document.getElementById('statLabelTemp');
+    const statLabelDay = document.getElementById('statLabelDay');
+    const statLabelYear = document.getElementById('statLabelYear');
+    const statType = document.getElementById('statType');
+    const statTemp = document.getElementById('statTemp');
+    const statDay = document.getElementById('statDay');
+    const statYear = document.getElementById('statYear');
+    const compareSelectedCircle = document.getElementById('compareSelectedCircle');
+    const compareSelectedLabel = document.getElementById('compareSelectedLabel');
+    const compareEarthCircle = document.getElementById('compareEarthCircle');
+    const sizeSummary = document.getElementById('sizeSummary');
+    const moonsSectionTitle = document.getElementById('moonsSectionTitle');
+    const moonCountPill = document.getElementById('moonCountPill');
+    const moonsText = document.getElementById('moonsText');
+    const factsList = document.getElementById('factsList');
+
+    /* =========================================================================
+       OFFSCREEN MILKY WAY CACHE & HERO STARS
+       ========================================================================= */
+    function createSeededRandom(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s += 0x6D2B79F5;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function initMilkyWayCache(force) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!force && width === lastMwW && height === lastMwH && dpr === lastMwDpr) {
+        return;
+      }
+      lastMwW = width;
+      lastMwH = height;
+      lastMwDpr = dpr;
+
+      const mwW = width + MW_BLEED * 2;
+      const mwH = height + MW_BLEED * 2;
+      mwCanvas.width = Math.round(mwW * dpr);
+      mwCanvas.height = Math.round(mwH * dpr);
+      mwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mwCtx.clearRect(0, 0, mwW, mwH);
+
+      const rand = createSeededRandom(20261214);
+      const diagLen = Math.hypot(mwW, mwH);
+      const bandAngle = Math.atan2(height * 0.64, width * 0.88);
+      const bandHalfWidth = Math.max(105, Math.min(220, Math.min(width, height) * 0.25));
+
+      mwCtx.save();
+      mwCtx.translate(mwW / 2, mwH / 2);
+      mwCtx.rotate(bandAngle);
+
+      // 1. Broad organic radial clouds in deep indigo, violet & faint teal cosmic dust
+      const cloudPalettes = [
+        'rgba(49, 46, 129, 0.14)',   // deep indigo
+        'rgba(67, 56, 202, 0.10)',   // royal indigo
+        'rgba(88, 28, 135, 0.11)',   // deep violet
+        'rgba(109, 40, 217, 0.075)', // cosmic violet
+        'rgba(15, 118, 110, 0.085)', // faint teal dust
+        'rgba(20, 184, 166, 0.05)'   // soft turquoise mist
+      ];
+
+      for (let i = 0; i < 42; i++) {
+        const along = (i / 41 - 0.5) * diagLen * 0.96 + (rand() - 0.5) * 90;
+        const perp = (rand() - 0.5) * bandHalfWidth * 0.95;
+        const rx = bandHalfWidth * (0.65 + rand() * 0.95);
+        const ry = bandHalfWidth * (0.38 + rand() * 0.62);
+        const col = cloudPalettes[Math.floor(rand() * cloudPalettes.length)];
+
+        mwCtx.save();
+        mwCtx.translate(along, perp);
+        mwCtx.rotate((rand() - 0.5) * 0.45);
+        mwCtx.scale(1, ry / rx);
+        const grad = mwCtx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
+        grad.addColorStop(0, col);
+        grad.addColorStop(0.55, col.replace(/[\d.]+\)$/, m => (parseFloat(m) * 0.42).toFixed(3) + ')'));
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        mwCtx.fillStyle = grad;
+        mwCtx.beginPath();
+        mwCtx.arc(0, 0, rx, 0, Math.PI * 2);
+        mwCtx.fill();
+        mwCtx.restore();
+      }
+
+      // 2. Subtle warm champagne-gold galactic core glow for warm-vs-cool contrast
+      const coreClouds = [
+        { x: -18, y: -6, rx: bandHalfWidth * 1.45, ry: bandHalfWidth * 0.72, color: 'rgba(253, 230, 138, 0.075)' },
+        { x: 26, y: 8, rx: bandHalfWidth * 1.05, ry: bandHalfWidth * 0.55, color: 'rgba(245, 196, 120, 0.065)' },
+        { x: 0, y: 0, rx: bandHalfWidth * 0.72, ry: bandHalfWidth * 0.42, color: 'rgba(251, 191, 36, 0.055)' },
+        { x: -45, y: 12, rx: bandHalfWidth * 0.95, ry: bandHalfWidth * 0.48, color: 'rgba(217, 119, 6, 0.038)' }
+      ];
+      coreClouds.forEach(c => {
+        mwCtx.save();
+        mwCtx.translate(c.x, c.y);
+        mwCtx.scale(1, c.ry / c.rx);
+        const g = mwCtx.createRadialGradient(0, 0, c.rx * 0.04, 0, 0, c.rx);
+        g.addColorStop(0, c.color);
+        g.addColorStop(0.55, c.color.replace(/[\d.]+\)$/, m => (parseFloat(m) * 0.35).toFixed(3) + ')'));
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        mwCtx.fillStyle = g;
+        mwCtx.beginPath();
+        mwCtx.arc(0, 0, c.rx, 0, Math.PI * 2);
+        mwCtx.fill();
+        mwCtx.restore();
+      });
+
+      // 3. Subtle dark dust rifts snaking along the galactic spine
+      for (let i = 0; i < 22; i++) {
+        const along = (i / 21 - 0.5) * diagLen * 0.88 + (rand() - 0.5) * 60;
+        const perp = (rand() - 0.5) * bandHalfWidth * 0.28;
+        const rx = bandHalfWidth * (0.45 + rand() * 0.7);
+        const ry = bandHalfWidth * (0.1 + rand() * 0.14);
+
+        mwCtx.save();
+        mwCtx.translate(along, perp);
+        mwCtx.rotate((rand() - 0.5) * 0.24);
+        mwCtx.scale(1, ry / rx);
+        const riftGrad = mwCtx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
+        riftGrad.addColorStop(0, 'rgba(4, 7, 18, 0.36)');
+        riftGrad.addColorStop(0.6, 'rgba(4, 7, 18, 0.14)');
+        riftGrad.addColorStop(1, 'rgba(4, 7, 18, 0)');
+        mwCtx.fillStyle = riftGrad;
+        mwCtx.beginPath();
+        mwCtx.arc(0, 0, rx, 0, Math.PI * 2);
+        mwCtx.fill();
+        mwCtx.restore();
+      }
+
+      // 4. Hundreds of ultra-faint stippled cosmic dust specks along the spine
+      const speckColours = ['#e0e7ff', '#fef3c7', '#a5f3fc', '#ddd6fe', '#ffffff'];
+      const speckCount = Math.min(900, Math.max(480, Math.floor((width * height) / 1400)));
+      for (let i = 0; i < speckCount; i++) {
+        const along = (rand() - 0.5) * diagLen * 0.96;
+        // Gaussian-like concentration near the spine
+        const gauss = (rand() + rand() + rand()) / 3 - 0.5;
+        const perp = gauss * bandHalfWidth * 2.1;
+        const r = 0.35 + rand() * 0.95;
+        const alpha = (0.04 + rand() * 0.22) * (1 - Math.min(0.7, Math.abs(gauss) * 1.4));
+
+        mwCtx.globalAlpha = alpha;
+        mwCtx.fillStyle = speckColours[Math.floor(rand() * speckColours.length)];
+        mwCtx.beginPath();
+        mwCtx.arc(along, perp, r, 0, Math.PI * 2);
+        mwCtx.fill();
+      }
+      mwCtx.globalAlpha = 1;
+      mwCtx.restore();
+
+      // 5. Generate 18 live twinkling hero stars anchored along the Milky Way band
+      heroStars = [];
+      const heroTints = ['#fef3c7', '#bae6fd', '#f8fafc', '#fde68a', '#ddd6fe'];
+      const cosA = Math.cos(bandAngle);
+      const sinA = Math.sin(bandAngle);
+      for (let i = 0; i < 18; i++) {
+        const along = ((i + 0.5) / 18 - 0.5) * diagLen * 0.78 + (rand() - 0.5) * 45;
+        const perp = (rand() - 0.5) * bandHalfWidth * 0.95;
+        const sx = width / 2 + along * cosA - perp * sinA;
+        const sy = height / 2 + along * sinA + perp * cosA;
+        heroStars.push({
+          x: sx,
+          y: sy,
+          baseR: 1.5 + rand() * 1.2,
+          baseAlpha: 0.55 + rand() * 0.35,
+          twinkleSpeed: 0.9 + rand() * 1.4,
+          phase: rand() * Math.PI * 2,
+          tint: heroTints[Math.floor(rand() * heroTints.length)],
+          sparkleCross: i % 3 === 0
+        });
+      }
+    }
+
+    function positionMilkyWayChip() {
+      if (!topBar || !milkyWayChip) return;
+      const topBarRect = topBar.getBoundingClientRect();
+      milkyWayChip.style.top = Math.round(topBarRect.bottom + 10) + 'px';
+    }
+
+    /* =========================================================================
+       INITIALISE STARS & RESPONSIVE RESIZE
+       ========================================================================= */
+    function initStars() {
+      stars = [];
+      const count = Math.min(220, Math.floor((width * height) / 6500));
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: -FG_PARALLAX_MAX + Math.random() * (width + FG_PARALLAX_MAX * 2),
+          y: -FG_PARALLAX_MAX + Math.random() * (height + FG_PARALLAX_MAX * 2),
+          r: Math.random() * 1.6 + 0.4,
+          alpha: Math.random() * 0.7 + 0.25,
+          twinkleSpeed: Math.random() * 2.2 + 0.8,
+          phase: Math.random() * Math.PI * 2,
+          tint: Math.random() > 0.82 ? '#bae6fd' : (Math.random() > 0.85 ? '#fef08a' : '#ffffff')
+        });
+      }
+    }
+
+    function resizeCanvas(rebuildStarsAndChip = true) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Shift centre slightly left on wide screens when panel is open
+      const shiftLeft = (state.selectedId && width > 900) ? -170 : 0;
+      centerX = width / 2 + shiftLeft;
+      centerY = height / 2 + 4;
+
+      const availableW = (width > 900 && state.selectedId) ? (width - 440) : width;
+      const availableH = height - 180;
+      maxOrbitX = Math.max(130, Math.min(availableW * 0.46, (availableH * 0.46) / TILT_RATIO));
+
+      if (rebuildStarsAndChip) {
+        initStars();
+        positionMilkyWayChip();
+      }
+    }
+
+    /* =========================================================================
+       BUILD BOTTOM QUICK-SELECT DOCK
+       ========================================================================= */
+    function buildDock() {
+      bottomDock.innerHTML = '';
+      SOLAR_BODIES.forEach(body => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dock-item';
+        btn.dataset.id = body.id;
+        btn.setAttribute('aria-label', 'Explore ' + body.name);
+
+        const orb = document.createElement('div');
+        orb.className = 'dock-orb';
+        orb.style.background = body.dockBg;
+        if (body.hasRing) orb.classList.add('has-ring');
+        if (body.hasFaintRing) orb.classList.add('has-ring', 'uranus-ring');
+
+        const label = document.createElement('span');
+        label.textContent = body.shortName;
+
+        const check = document.createElement('span');
+        check.className = 'dock-check';
+        check.textContent = '✓';
+
+        btn.appendChild(orb);
+        btn.appendChild(label);
+        btn.appendChild(check);
+
+        btn.addEventListener('click', () => selectBody(body.id));
+        bottomDock.appendChild(btn);
+      });
+    }
+
+    function updateDockUI() {
+      const items = bottomDock.querySelectorAll('.dock-item');
+      items.forEach(item => {
+        const id = item.dataset.id;
+        item.classList.toggle('selected', state.selectedId === id);
+        item.classList.toggle('explored', state.exploredIds.has(id));
+      });
+      if (milkyWayChip) {
+        milkyWayChip.classList.toggle('selected', state.selectedId === MILKY_WAY_DATA.id);
+        milkyWayChip.classList.toggle('explored', state.exploredIds.has(MILKY_WAY_DATA.id));
+      }
+    }
+
+    function drawMilkyWayBadge(targetCtx, x, y, r, t) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+
+      // Deep space circle backdrop
+      const bg = targetCtx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.25);
+      bg.addColorStop(0, 'rgba(49, 46, 129, 0.85)');
+      bg.addColorStop(0.6, 'rgba(15, 23, 42, 0.92)');
+      bg.addColorStop(1, 'rgba(5, 8, 22, 0)');
+      targetCtx.fillStyle = bg;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Slowly rotating spiral arms
+      targetCtx.rotate(t * 0.18);
+      for (let arm = 0; arm < 2; arm++) {
+        targetCtx.save();
+        targetCtx.rotate(arm * Math.PI);
+        for (let i = 0; i < 18; i++) {
+          const frac = i / 18;
+          const angle = frac * 2.5;
+          const dist = frac * r * 0.95;
+          const px = Math.cos(angle) * dist;
+          const py = Math.sin(angle) * dist * 0.72;
+          const dotR = (1 - frac * 0.55) * 6.5;
+          targetCtx.fillStyle = i < 5
+            ? 'rgba(253, 230, 138, 0.34)'
+            : (i % 2 === 0 ? 'rgba(167, 139, 250, 0.28)' : 'rgba(94, 234, 212, 0.22)');
+          targetCtx.beginPath();
+          targetCtx.arc(px, py, dotR, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+        targetCtx.restore();
+      }
+
+      // Warm champagne galactic core
+      const core = targetCtx.createRadialGradient(0, 0, 1, 0, 0, r * 0.42);
+      core.addColorStop(0, '#fef9c3');
+      core.addColorStop(0.45, 'rgba(253, 224, 71, 0.65)');
+      core.addColorStop(1, 'rgba(167, 139, 250, 0)');
+      targetCtx.fillStyle = core;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.restore();
+    }
+
+    /* =========================================================================
+       PLANET DRAWING ROUTINES (USED FOR BOTH MAIN CANVAS & INFO BADGE)
+       ========================================================================= */
+    function drawDetailedBody(targetCtx, body, x, y, r, t, isBadge) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+
+      if (body.id === 'sun') {
+        // Animated solar corona glow
+        const pulse = 1 + Math.sin(t * 2.5) * 0.04;
+        const glow = targetCtx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.1 * pulse);
+        glow.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+        glow.addColorStop(0.4, 'rgba(251, 146, 60, 0.42)');
+        glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        targetCtx.fillStyle = glow;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r * 2.1 * pulse, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Sun core
+        const sunGrad = targetCtx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        sunGrad.addColorStop(0, '#fef9c3');
+        sunGrad.addColorStop(0.55, '#fbbf24');
+        sunGrad.addColorStop(1, '#ea580c');
+        targetCtx.fillStyle = sunGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Subtle animated solar flare spots
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        for (let i = 0; i < 3; i++) {
+          const a = t * 0.6 + i * 2.1;
+          targetCtx.beginPath();
+          targetCtx.arc(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.35, r * 0.14, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+        targetCtx.restore();
+        return;
+      }
+
+      // Draw BACK half of Saturn's or Uranus's rings before planet sphere
+      if (body.hasRing) {
+        drawSaturnRings(targetCtx, r, false);
+      } else if (body.hasFaintRing) {
+        drawUranusRing(targetCtx, r, false);
+      }
+
+      // Clip to planet circle for rich surface details
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+      targetCtx.clip();
+
+      if (body.id === 'mercury') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#d6d3d1');
+        g.addColorStop(0.7, '#78716c');
+        g.addColorStop(1, '#44403c');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Craters
+        targetCtx.fillStyle = 'rgba(41, 37, 36, 0.45)';
+        const craters = [[-0.3, -0.2, 0.22], [0.28, 0.15, 0.26], [-0.1, 0.4, 0.16], [0.35, -0.35, 0.14]];
+        craters.forEach(([cx, cy, cr]) => {
+          targetCtx.beginPath();
+          targetCtx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+          targetCtx.fill();
+        });
+      } else if (body.id === 'venus') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#fef3c7');
+        g.addColorStop(0.65, '#f59e0b');
+        g.addColorStop(1, '#92400e');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Swirling golden cloud bands
+        targetCtx.strokeStyle = 'rgba(255, 251, 235, 0.45)';
+        targetCtx.lineWidth = Math.max(1.5, r * 0.16);
+        for (let i = -1; i <= 1; i++) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(-r, i * r * 0.38);
+          targetCtx.quadraticCurveTo(0, i * r * 0.38 + Math.sin(t + i) * r * 0.18, r, i * r * 0.38);
+          targetCtx.stroke();
+        }
+      } else if (body.id === 'earth') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(0.65, '#1d4ed8');
+        g.addColorStop(1, '#1e3a8a');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Green continents
+        targetCtx.fillStyle = '#22c55e';
+        const drift = isBadge ? Math.sin(t * 0.7) * r * 0.12 : 0;
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.28 + drift, -r * 0.18, r * 0.36, r * 0.28, 0.3, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.ellipse(r * 0.32 + drift, r * 0.22, r * 0.32, r * 0.25, -0.4, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.ellipse(r * 0.15 + drift, -r * 0.45, r * 0.25, r * 0.14, 0.1, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Soft white cloud wisps
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -r * 0.05, r * 0.48, r * 0.1, -0.2, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (body.id === 'mars') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#fdba74');
+        g.addColorStop(0.55, '#ea580c');
+        g.addColorStop(1, '#7c2d12');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Rusty surface patches
+        targetCtx.fillStyle = 'rgba(124, 45, 18, 0.45)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.2, r * 0.15, r * 0.35, r * 0.2, 0.4, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Tiny polar ice cap
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -r * 0.85, r * 0.32, r * 0.12, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      } else if (body.id === 'jupiter') {
+        targetCtx.fillStyle = '#fed7aa';
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Gas bands
+        const bands = [
+          [-0.75, 0.24, '#c2410c'],
+          [-0.38, 0.2, '#f59e0b'],
+          [-0.08, 0.22, '#fef3c7'],
+          [0.2, 0.24, '#b45309'],
+          [0.52, 0.22, '#9a3412']
+        ];
+        bands.forEach(([by, bh, col]) => {
+          targetCtx.fillStyle = col;
+          targetCtx.fillRect(-r, by * r, r * 2, bh * r);
+        });
+
+        // Great Red Spot
+        targetCtx.fillStyle = '#dc2626';
+        targetCtx.beginPath();
+        targetCtx.ellipse(r * 0.26, r * 0.28, r * 0.24, r * 0.15, -0.15, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#fca5a5';
+        targetCtx.lineWidth = Math.max(1, r * 0.04);
+        targetCtx.stroke();
+      } else if (body.id === 'saturn') {
+        targetCtx.fillStyle = '#fef08a';
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        const bands = [
+          [-0.65, 0.22, '#eab308'],
+          [-0.25, 0.22, '#fde047'],
+          [0.12, 0.24, '#d97706'],
+          [0.48, 0.25, '#b45309']
+        ];
+        bands.forEach(([by, bh, col]) => {
+          targetCtx.fillStyle = col;
+          targetCtx.fillRect(-r, by * r, r * 2, bh * r);
+        });
+      } else if (body.id === 'uranus') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#cffafe');
+        g.addColorStop(0.65, '#22d3ee');
+        g.addColorStop(1, '#0e7490');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+      } else if (body.id === 'neptune') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#60a5fa');
+        g.addColorStop(0.6, '#2563eb');
+        g.addColorStop(1, '#1e3a8a');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Subtle storm streaks
+        targetCtx.fillStyle = 'rgba(147, 197, 253, 0.38)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-r * 0.15, -r * 0.2, r * 0.42, r * 0.09, 0.1, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = 'rgba(30, 58, 138, 0.65)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(r * 0.22, r * 0.22, r * 0.2, r * 0.12, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // 3D spherical shadow overlay
+      const shade = targetCtx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.25, 0, 0, r * 1.1);
+      shade.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+      shade.addColorStop(0.6, 'rgba(0, 0, 0, 0)');
+      shade.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+      targetCtx.fillStyle = shade;
+      targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+      targetCtx.restore();
+
+      // Draw FRONT half of Saturn's or Uranus's rings over the planet sphere
+      if (body.hasRing) {
+        drawSaturnRings(targetCtx, r, true);
+      } else if (body.hasFaintRing) {
+        drawUranusRing(targetCtx, r, true);
+      }
+
+      targetCtx.restore();
+    }
+
+    function drawSaturnRings(targetCtx, r, isFront) {
+      targetCtx.save();
+      targetCtx.rotate(-0.32);
+      const startAngle = isFront ? 0 : Math.PI;
+      const endAngle = isFront ? Math.PI : Math.PI * 2;
+
+      targetCtx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+      targetCtx.lineWidth = Math.max(2.5, r * 0.24);
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 0, r * 1.85, r * 0.56, 0, startAngle, endAngle);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+      targetCtx.lineWidth = Math.max(1.5, r * 0.1);
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 0, r * 1.52, r * 0.45, 0, startAngle, endAngle);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function drawUranusRing(targetCtx, r, isFront) {
+      targetCtx.save();
+      targetCtx.rotate(1.25);
+      const startAngle = isFront ? 0 : Math.PI;
+      const endAngle = isFront ? Math.PI : Math.PI * 2;
+      targetCtx.strokeStyle = 'rgba(165, 243, 252, 0.48)';
+      targetCtx.lineWidth = Math.max(1.2, r * 0.09);
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 0, r * 1.55, r * 0.42, 0, startAngle, endAngle);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    /* =========================================================================
+       CELEBRATION STAR BURST PARTICLES
+       ========================================================================= */
+    function triggerStarBurst() {
+      const colours = ['#fbbf24', '#38bdf8', '#f472b6', '#34d399', '#a78bfa', '#ffffff'];
+      for (let i = 0; i < 85; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x: width / 2,
+          y: height / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          size: Math.random() * 5 + 3,
+          color: colours[Math.floor(Math.random() * colours.length)],
+          life: 1,
+          decay: Math.random() * 0.012 + 0.008
+        });
+      }
+
+      celebrationBanner.classList.add('show');
+      setTimeout(() => {
+        celebrationBanner.classList.remove('show');
+      }, 5000);
+    }
+
+    /* =========================================================================
+       MAIN ANIMATION LOOP
+       ========================================================================= */
+    function animate(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.05);
+      state.lastTimestamp = timestamp;
+
+      state.time += dt;
+
+      // Smoothly lerp parallax offsets
+      const lerpAlpha = 1 - Math.exp(-5.5 * dt);
+      parallax.x += (parallax.targetX - parallax.x) * lerpAlpha;
+      parallax.y += (parallax.targetY - parallax.y) * lerpAlpha;
+
+      const fgOffsetX = parallax.x * FG_PARALLAX_MAX;
+      const fgOffsetY = parallax.y * FG_PARALLAX_MAX;
+      const mwOffsetX = fgOffsetX * MW_PARALLAX_RATIO;
+      const mwOffsetY = fgOffsetY * MW_PARALLAX_RATIO;
+
+      // Clear deep-space background with subtle cosmic nebula gradient
+      const bgGrad = ctx.createRadialGradient(centerX, centerY, 20, centerX, centerY, Math.max(width, height) * 0.78);
+      bgGrad.addColorStop(0, '#131d42');
+      bgGrad.addColorStop(0.45, '#090f26');
+      bgGrad.addColorStop(1, '#040712');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Composite pre-rendered offscreen Milky Way cache at 20% parallax speed
+      if (mwCanvas.width > 0 && mwCanvas.height > 0) {
+        ctx.drawImage(
+          mwCanvas,
+          -MW_BLEED + mwOffsetX,
+          -MW_BLEED + mwOffsetY,
+          width + MW_BLEED * 2,
+          height + MW_BLEED * 2
+        );
+      }
+
+      // Draw 18 live twinkling hero stars anchored along the Milky Way band
+      for (let i = 0; i < heroStars.length; i++) {
+        const hs = heroStars[i];
+        const hx = hs.x + mwOffsetX;
+        const hy = hs.y + mwOffsetY;
+        const wave = 0.5 + 0.5 * Math.sin(state.time * hs.twinkleSpeed + hs.phase);
+        const alpha = hs.baseAlpha * (0.45 + 0.55 * wave);
+        const glowR = hs.baseR * (3.0 + 1.6 * wave);
+
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = hs.tint;
+        ctx.beginPath();
+        ctx.arc(hx, hy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(hx, hy, hs.baseR * (0.9 + 0.25 * wave), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (hs.sparkleCross) {
+          const arm = hs.baseR * (2.6 + 1.4 * wave);
+          ctx.strokeStyle = hs.tint;
+          ctx.lineWidth = 0.9;
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(hx - arm, hy);
+          ctx.lineTo(hx + arm, hy);
+          ctx.moveTo(hx, hy - arm);
+          ctx.lineTo(hx, hy + arm);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw foreground twinkling starfield with full parallax
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const twinkle = 0.55 + 0.45 * Math.sin(state.time * s.twinkleSpeed + s.phase);
+        ctx.globalAlpha = s.alpha * twinkle;
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(s.x + fgOffsetX, s.y + fgOffsetY, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Scale factor for planet sizes on smaller screens
+      const sizeScale = Math.max(0.58, Math.min(1.05, maxOrbitX / 440));
+
+      // Draw subtle orbital rings
+      SOLAR_BODIES.forEach(body => {
+        if (body.orbitFactor <= 0) return;
+        const rx = body.orbitFactor * maxOrbitX;
+        const ry = rx * TILT_RATIO;
+        const isSelected = state.selectedId === body.id;
+
+        ctx.strokeStyle = isSelected
+          ? 'rgba(56, 189, 248, 0.55)'
+          : 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = isSelected ? 2 : 1;
+        ctx.beginPath();
+        ctx.ellipse(centerX, centerY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Update positions & prepare depth-sorted render list
+      const renderList = SOLAR_BODIES.map(body => {
+        const pos = bodyPositions[body.id];
+        if (body.orbitFactor > 0) {
+          if (state.isPlaying) {
+            pos.angle += body.orbitSpeed * state.speedMultiplier * dt * 0.55;
+          }
+          const rx = body.orbitFactor * maxOrbitX;
+          const ry = rx * TILT_RATIO;
+          pos.x = centerX + Math.cos(pos.angle) * rx;
+          pos.y = centerY + Math.sin(pos.angle) * ry;
+        } else {
+          pos.x = centerX;
+          pos.y = centerY;
+        }
+        pos.r = body.radiusBase * sizeScale;
+        return { body, pos };
+      });
+
+      // Sort by Y coordinate so closer planets appear in front of the Sun
+      renderList.sort((a, b) => a.pos.y - b.pos.y);
+
+      // Draw planets, moons, selection rings, and labels
+      renderList.forEach(({ body, pos }) => {
+        const isSelected = state.selectedId === body.id;
+        const isHovered = state.hoveredId === body.id;
+
+        // Selection or hover halo
+        if (isSelected || isHovered) {
+          const haloPulse = 1 + Math.sin(state.time * 5) * 0.08;
+          ctx.save();
+          ctx.strokeStyle = isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.setLineDash(isSelected ? [6, 4] : []);
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, (pos.r + 8) * haloPulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw planet or Sun
+        drawDetailedBody(ctx, body, pos.x, pos.y, pos.r, state.time, false);
+
+        // Draw tiny orbiting moon dots
+        if (body.visualMoons > 0) {
+          for (let m = 0; m < body.visualMoons; m++) {
+            const moonSpeed = 2.4 + m * 0.7;
+            const moonAngle = state.time * moonSpeed * (state.isPlaying ? state.speedMultiplier : 0.25) + m * 2.1;
+            const moonDist = pos.r + 6 + m * 3.8;
+            const mx = pos.x + Math.cos(moonAngle) * moonDist;
+            const my = pos.y + Math.sin(moonAngle) * moonDist * 0.65;
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(mx, my, Math.max(1.5, 2.2 * sizeScale), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Draw planet label
+        if (state.showLabels) {
+          ctx.font = '700 12px "Fredoka", sans-serif';
+          ctx.textAlign = 'center';
+          const labelY = pos.y + pos.r + (body.hasRing ? 18 : 15);
+          ctx.fillStyle = 'rgba(5, 8, 22, 0.72)';
+          const textW = ctx.measureText(body.shortName).width;
+          ctx.beginPath();
+          ctx.roundRect(pos.x - textW / 2 - 6, labelY - 10, textW + 12, 16, 8);
+          ctx.fill();
+
+          ctx.fillStyle = isSelected ? '#fde68a' : '#f1f5f9';
+          ctx.fillText(body.shortName, pos.x, labelY + 2);
+        }
+      });
+
+      // Animate Info Panel Badge if open
+      if (state.selectedId) {
+        if (state.selectedId === MILKY_WAY_DATA.id) {
+          badgeCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+          drawMilkyWayBadge(badgeCtx, 82, 82, 46, state.time);
+        } else {
+          const selectedBody = SOLAR_BODIES.find(b => b.id === state.selectedId);
+          if (selectedBody) {
+            badgeCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+            drawDetailedBody(badgeCtx, selectedBody, 82, 82, 42, state.time, true);
+          }
+        }
+      }
+
+      // Draw Celebration Star Burst Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /* =========================================================================
+       SELECTION, INFO CARD & PROGRESS TRACKING
+       ========================================================================= */
+    function selectBody(id) {
+      const isMilkyWay = id === MILKY_WAY_DATA.id;
+      const body = isMilkyWay ? MILKY_WAY_DATA : SOLAR_BODIES.find(b => b.id === id);
+      if (!body) return;
+
+      stopSpeaking();
+      state.selectedId = id;
+      hintPill.classList.add('hidden');
+
+      // Track explored progress
+      const wasNew = !state.exploredIds.has(id);
+      state.exploredIds.add(id);
+      updateProgressUI(wasNew);
+      updateDockUI();
+
+      // Populate Info Card
+      cardName.textContent = body.name;
+      cardNickname.textContent = body.nickname;
+
+      if (isMilkyWay) {
+        statLabelType.textContent = body.statLabels[0];
+        statLabelTemp.textContent = body.statLabels[1];
+        statLabelDay.textContent = body.statLabels[2];
+        statLabelYear.textContent = body.statLabels[3];
+      } else {
+        statLabelType.textContent = 'Type';
+        statLabelTemp.textContent = 'Avg. Temperature';
+        statLabelDay.textContent = 'Day Length';
+        statLabelYear.textContent = 'Year Length';
+      }
+
+      statType.textContent = body.type;
+      statTemp.textContent = body.avgTemp;
+      statDay.textContent = body.dayLength;
+      statYear.textContent = body.yearLength;
+
+      // Size Comparison Widget
+      const earthBody = SOLAR_BODIES.find(b => b.id === 'earth');
+      let selPx = 38;
+      let earthPx = 38;
+
+      if (isMilkyWay) {
+        compareSelectedLabel.innerHTML = 'Milky Way<br />105,700 light-yrs';
+        selPx = 68;
+        earthPx = 6;
+      } else {
+        const formattedKm = body.diameterKm.toLocaleString('en-ZA') + ' km';
+        compareSelectedLabel.innerHTML = body.shortName + '<br />' + formattedKm;
+
+        if (body.id === 'sun') {
+          selPx = 68;
+          earthPx = 8;
+        } else if (body.earthRatio > 1) {
+          selPx = 64;
+          earthPx = Math.max(10, Math.round(64 / Math.min(body.earthRatio, 8)));
+        } else if (body.earthRatio < 1) {
+          earthPx = 56;
+          selPx = Math.max(14, Math.round(56 * body.earthRatio));
+        } else {
+          selPx = 48;
+          earthPx = 48;
+        }
+      }
+
+      sizeSummary.textContent = body.sizeComparisonText;
+      compareSelectedCircle.style.width = selPx + 'px';
+      compareSelectedCircle.style.height = selPx + 'px';
+      compareSelectedCircle.style.background = body.compareBg;
+
+      compareEarthCircle.style.width = earthPx + 'px';
+      compareEarthCircle.style.height = earthPx + 'px';
+      compareEarthCircle.style.background = earthBody.compareBg;
+
+      // Moons / Neighbourhood Section
+      if (isMilkyWay) {
+        moonsSectionTitle.textContent = body.moonsTitle;
+        moonCountPill.textContent = body.moonCountText;
+      } else {
+        moonsSectionTitle.textContent = '🌙 Moons';
+        moonCountPill.textContent = body.moonCount === 1
+          ? '1 Moon'
+          : body.moonCount + ' Moons';
+      }
+      moonsText.textContent = body.moonsDescription;
+
+      // Fun Facts
+      factsList.innerHTML = '';
+      body.funFacts.forEach(fact => {
+        const li = document.createElement('li');
+        li.textContent = fact;
+        factsList.appendChild(li);
+      });
+
+      // Open panel & adjust canvas centre smoothly (without regenerating Milky Way cache)
+      infoPanel.classList.add('open');
+      infoPanel.setAttribute('aria-hidden', 'false');
+      resizeCanvas(false);
+    }
+
+    function closeInfoPanel() {
+      stopSpeaking();
+      state.selectedId = null;
+      infoPanel.classList.remove('open');
+      infoPanel.setAttribute('aria-hidden', 'true');
+      updateDockUI();
+      resizeCanvas(false);
+    }
+
+    function updateProgressUI(wasNew) {
+      const count = state.exploredIds.size;
+      progressText.textContent = 'Discoveries: ' + count + '/' + TOTAL_DISCOVERIES;
+
+      if (wasNew) {
+        progressBadge.classList.add('pop');
+        setTimeout(() => progressBadge.classList.remove('pop'), 320);
+      }
+
+      if (count === TOTAL_DISCOVERIES && !state.celebrated) {
+        state.celebrated = true;
+        progressBadge.classList.add('complete');
+        triggerStarBurst();
+      }
+    }
+
+    /* =========================================================================
+       READ ALOUD (WEB SPEECH API)
+       ========================================================================= */
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      state.isSpeaking = false;
+      readAloudBtn.classList.remove('speaking');
+      readAloudIcon.textContent = '🔊';
+      readAloudText.textContent = 'Read Aloud';
+    }
+
+    function toggleReadAloud() {
+      if (!('speechSynthesis' in window)) {
+        readAloudText.textContent = 'Not Supported';
+        return;
+      }
+
+      if (state.isSpeaking) {
+        stopSpeaking();
+        return;
+      }
+
+      const isMilkyWay = state.selectedId === MILKY_WAY_DATA.id;
+      const body = isMilkyWay
+        ? MILKY_WAY_DATA
+        : SOLAR_BODIES.find(b => b.id === state.selectedId);
+      if (!body) return;
+
+      const script = [
+        body.name + ', ' + body.nickname + '.',
+        'It is a ' + body.type + '.',
+        body.sizeComparisonText,
+        body.moonsDescription,
+        'Here are three fun facts.',
+        body.funFacts.join(' ')
+      ].join(' ');
+
+      const utterance = new SpeechSynthesisUtterance(script);
+      utterance.rate = 0.96;
+      utterance.pitch = 1.05;
+      utterance.onend = () => stopSpeaking();
+      utterance.onerror = () => stopSpeaking();
+
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+
+      state.isSpeaking = true;
+      readAloudBtn.classList.add('speaking');
+      readAloudIcon.textContent = '⏹';
+      readAloudText.textContent = 'Stop Reading';
+    }
+
+    /* =========================================================================
+       CANVAS POINTER INTERACTIONS (CLICK, HOVER, TOUCH)
+       ========================================================================= */
+    function findBodyAtPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      // Check closest body within generous kid-friendly tap radius
+      let closest = null;
+      let bestDist = Infinity;
+
+      SOLAR_BODIES.forEach(body => {
+        const pos = bodyPositions[body.id];
+        const dx = x - pos.x;
+        const dy = y - pos.y;
+        const dist = Math.hypot(dx, dy);
+        const hitRadius = Math.max(pos.r + 14, 24);
+        if (dist <= hitRadius && dist < bestDist) {
+          bestDist = dist;
+          closest = body.id;
+        }
+      });
+
+      return closest;
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      const hit = findBodyAtPoint(e.clientX, e.clientY);
+      state.hoveredId = hit;
+      canvas.classList.toggle('hovering-planet', Boolean(hit));
+    });
+
+    canvas.addEventListener('click', e => {
+      const hit = findBodyAtPoint(e.clientX, e.clientY);
+      if (hit) {
+        selectBody(hit);
+      }
+    });
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        const touch = e.touches[0];
+        const hit = findBodyAtPoint(touch.clientX, touch.clientY);
+        if (hit) {
+          e.preventDefault();
+          selectBody(hit);
+        }
+      }
+    }, { passive: false });
+
+    /* =========================================================================
+       PARALLAX INPUT LISTENERS (MOUSE, TOUCH, OPTIONAL DEVICE ORIENTATION)
+       ========================================================================= */
+    function updateParallaxFromClient(clientX, clientY) {
+      if (!width || !height) return;
+      const nx = Math.max(-1, Math.min(1, ((clientX / width) - 0.5) * -2));
+      const ny = Math.max(-1, Math.min(1, ((clientY / height) - 0.5) * -2));
+      parallax.targetX = nx;
+      parallax.targetY = ny;
+    }
+
+    window.addEventListener('mousemove', e => {
+      updateParallaxFromClient(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', e => {
+      if (e.touches && e.touches.length === 1) {
+        updateParallaxFromClient(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    try {
+      if (typeof window.DeviceOrientationEvent !== 'undefined') {
+        window.addEventListener('deviceorientation', e => {
+          if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
+            const nx = Math.max(-1, Math.min(1, e.gamma / 30));
+            const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+            parallax.targetX = -nx;
+            parallax.targetY = -ny;
+          }
+        }, { passive: true });
+      }
+    } catch (_) {
+      // Safe fallback when deviceorientation is unavailable or restricted
+    }
+
+    /* =========================================================================
+       TOP CONTROL LISTENERS
+       ========================================================================= */
+    milkyWayChip.addEventListener('click', () => selectBody(MILKY_WAY_DATA.id));
+    playPauseBtn.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      playPauseIcon.textContent = state.isPlaying ? '⏸' : '▶';
+      playPauseText.textContent = state.isPlaying ? 'Pause' : 'Play';
+    });
+
+    speedSlider.addEventListener('input', e => {
+      const val = Number(e.target.value);
+      if (val === 1) {
+        state.speedMultiplier = 0.35;
+        speedLabel.textContent = 'Slow';
+      } else if (val === 2) {
+        state.speedMultiplier = 1.0;
+        speedLabel.textContent = 'Normal';
+      } else {
+        state.speedMultiplier = 2.4;
+        speedLabel.textContent = 'Fast';
+      }
+    });
+
+    labelsBtn.addEventListener('click', () => {
+      state.showLabels = !state.showLabels;
+      labelsBtn.classList.toggle('active', state.showLabels);
+    });
+
+    closePanelBtn.addEventListener('click', closeInfoPanel);
+    readAloudBtn.addEventListener('click', toggleReadAloud);
+
+    window.addEventListener('resize', () => {
+      resizeCanvas(true);
+      clearTimeout(resizeDebounceTimer);
+      resizeDebounceTimer = setTimeout(() => {
+        initMilkyWayCache(false);
+      }, 180);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.selectedId) {
+        closeInfoPanel();
+      }
+    });
+
+    /* =========================================================================
+       START SIMULATOR ON WINDOW LOAD
+       ========================================================================= */
+    window.onload = function () {
+      buildDock();
+      resizeCanvas(true);
+      initMilkyWayCache(true);
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
