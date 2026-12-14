@@ -857,7 +857,7 @@
 
     <div id="progressBadge" class="progress-badge" role="status" aria-live="polite">
       <span>⭐</span>
-      <span id="progressText">Discoveries: 0/10</span>
+      <span id="progressText">Worlds Explored: 0/14</span>
     </div>
   </header>
 
@@ -868,9 +868,9 @@
     <span class="mw-chip-check" aria-hidden="true">✓</span>
   </button>
 
-  <!-- Celebration Banner when all 10 discoveries are explored -->
+  <!-- Celebration Banner when all discoveries are explored -->
   <div id="celebrationBanner" class="celebration-banner" role="alert">
-    🌟 Amazing Space Explorer! You discovered all 9 worlds &amp; the Milky Way! 🌟
+    🌟 Amazing Space Explorer, Shayne! You discovered all 14 worlds! 🌟
   </div>
 
   <!-- Gentle Helper Hint -->
@@ -1098,6 +1098,34 @@
         compareBg: 'radial-gradient(circle at 35% 35%, #fdba74, #ea580c 60%, #9a3412)'
       },
       {
+        id: 'ceres',
+        name: 'Ceres',
+        shortName: 'Ceres',
+        nickname: 'Queen of the Asteroid Belt',
+        type: 'Dwarf Planet',
+        isDwarf: true,
+        diameterKm: 939,
+        earthRatio: 0.074,
+        sizeComparisonText: 'About 13 times smaller than Earth, like a giant rocky pebble!',
+        dayLength: '9 hours',
+        yearLength: '4.6 Earth years',
+        avgTemp: '-105 °C',
+        moonCount: 0,
+        moonsDescription: 'Ceres has 0 moons, because it shares its orbital neighbourhood with thousands of rocky asteroids.',
+        funFacts: [
+          'Ceres is the largest object in the Asteroid Belt between Mars and Jupiter and the only dwarf planet in the inner Solar System.',
+          'Inside Occator Crater, Ceres has super bright white salt spots left behind by salty water bubbling up from underground!',
+          'Spacecraft Dawn visited Ceres and found water ice hidden beneath its dusty, cratered crust.'
+        ],
+        orbitFactor: 0.472,
+        radiusBase: 6.2,
+        orbitSpeed: 0.56,
+        initialAngle: 3.1,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #e7e5e4, #78716c 65%, #44403c)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #e7e5e4, #78716c 65%, #44403c)'
+      },
+      {
         id: 'jupiter',
         name: 'Jupiter',
         shortName: 'Jupiter',
@@ -1206,6 +1234,90 @@
         visualMoons: 2,
         dockBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)',
         compareBg: 'radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 60%, #1e3a8a)'
+      },
+      {
+        id: 'pluto',
+        name: 'Pluto',
+        shortName: 'Pluto',
+        nickname: 'The Icy Heart World',
+        type: 'Dwarf Planet',
+        isDwarf: true,
+        diameterKm: 2377,
+        earthRatio: 0.186,
+        sizeComparisonText: 'Smaller than Earth\'s Moon, about one fifth the width of Earth!',
+        dayLength: '6.4 Earth days',
+        yearLength: '248 Earth years',
+        avgTemp: '-229 °C',
+        moonCount: 5,
+        moonsDescription: 'Pluto has 5 moons! Its biggest moon, Charon, is half as wide as Pluto itself, so they dance around each other like partners.',
+        funFacts: [
+          'Pluto has a giant bright heart-shaped glacier made of frozen nitrogen, named Tombaugh Regio!',
+          'Even though it is super cold, Pluto has towering mountains made of solid water ice as hard as rock.',
+          'NASA\'s New Horizons spacecraft zoomed past Pluto in 2015 and sent back our very first close-up photos.'
+        ],
+        orbitFactor: 1.015,
+        radiusBase: 6.8,
+        orbitSpeed: 0.11,
+        initialAngle: 2.5,
+        visualMoons: 1,
+        dockBg: 'radial-gradient(circle at 35% 35%, #fde68a, #d6b28e 55%, #785542)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #fde68a, #d6b28e 55%, #785542)'
+      },
+      {
+        id: 'eris',
+        name: 'Eris',
+        shortName: 'Eris',
+        nickname: 'The Frosty Faraway Dwarf',
+        type: 'Dwarf Planet',
+        isDwarf: true,
+        diameterKm: 2326,
+        earthRatio: 0.182,
+        sizeComparisonText: 'Almost the exact same size as Pluto, about one fifth the width of Earth.',
+        dayLength: '25.9 hours',
+        yearLength: '559 Earth years',
+        avgTemp: '-243 °C',
+        moonCount: 1,
+        moonsDescription: 'Eris has 1 small icy moon named Dysnomia, which helps scientists measure how heavy Eris is.',
+        funFacts: [
+          'Eris is so bright and frosty that it reflects almost as much sunlight as freshly fallen snow!',
+          'Discovering Eris in 2005 led astronomers to create the "Dwarf Planet" family for worlds like Pluto, Ceres, and Eris.',
+          'It lives way out in the cold Kuiper Belt and takes 559 Earth years to complete just one trip around the Sun.'
+        ],
+        orbitFactor: 1.085,
+        radiusBase: 6.6,
+        orbitSpeed: 0.085,
+        initialAngle: 4.5,
+        visualMoons: 1,
+        dockBg: 'radial-gradient(circle at 35% 35%, #f8fafc, #bae6fd 58%, #64748b)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #f8fafc, #bae6fd 58%, #64748b)'
+      },
+      {
+        id: 'halleys-comet',
+        name: 'Halley\'s Comet',
+        shortName: 'Halley',
+        nickname: 'The Famous Icy Traveller',
+        type: 'Periodic Comet',
+        isComet: true,
+        diameterKm: 11,
+        earthRatio: 0.001,
+        sizeComparisonText: 'Its icy core is only about 11 km wide, smaller than a single city, yet its glowing tail can stretch millions of kilometres!',
+        dayLength: '2.2 Earth days',
+        yearLength: '76 Earth years',
+        avgTemp: '-200 °C to 77 °C',
+        moonCount: 0,
+        moonsDescription: 'Comets do not have moons. Instead, as Halley\'s Comet swoops near the Sun, sunlight melts its ice into a giant glowing cloud and tail!',
+        funFacts: [
+          'Halley\'s Comet returns to visit Earth\'s skies roughly every 76 years; its next big visit will be in 2061!',
+          'A comet\'s glowing tail ALWAYS points away from the Sun, blown backwards by the solar wind, even when the comet is flying away.',
+          'Astronomer Edmond Halley used maths in 1705 to prove that this same comet had been spotted by skywatchers for over 2,000 years.'
+        ],
+        orbitFactor: 0,
+        radiusBase: 6.5,
+        orbitSpeed: 0.36,
+        initialAngle: 0.8,
+        visualMoons: 0,
+        dockBg: 'radial-gradient(circle at 35% 35%, #ffffff, #67e8f9 55%, #0284c7)',
+        compareBg: 'radial-gradient(circle at 35% 35%, #ffffff, #67e8f9 55%, #0284c7)'
       }
     ];
 
@@ -1262,9 +1374,12 @@
     let maxOrbitX = 300;
     const TILT_RATIO = 0.62; // Creates the 2.5D perspective ellipse
 
-    // Background stars, Milky Way cache, hero stars & celebration particles
+    // Background stars, Milky Way cache, hero stars, asteroids, shooting stars & particles
     let stars = [];
     let heroStars = [];
+    let asteroids = [];
+    let shootingStars = [];
+    let nextShootingStarIn = 2.5 + Math.random() * 3.5;
     let particles = [];
 
     const MW_BLEED = 48;
@@ -1502,6 +1617,30 @@
     /* =========================================================================
        INITIALISE STARS & RESPONSIVE RESIZE
        ========================================================================= */
+    function initAsteroids() {
+      asteroids = [];
+      const stoneColours = ['#78716c', '#a8a29e', '#57534e', '#8c857e', '#6b7280'];
+      for (let i = 0; i < 115; i++) {
+        const sides = 5 + (i % 3);
+        const vertices = [];
+        for (let v = 0; v < sides; v++) {
+          const va = (v / sides) * Math.PI * 2;
+          const vr = 0.65 + Math.random() * 0.48;
+          vertices.push([Math.cos(va) * vr, Math.sin(va) * vr]);
+        }
+        asteroids.push({
+          orbitFactor: 0.448 + Math.random() * 0.048,
+          angle: Math.random() * Math.PI * 2,
+          orbitSpeed: 0.50 + Math.random() * 0.16,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 1.8,
+          size: 1.3 + Math.random() * 2.1,
+          colour: stoneColours[i % stoneColours.length],
+          vertices
+        });
+      }
+    }
+
     function initStars() {
       stars = [];
       const count = Math.min(220, Math.floor((width * height) / 6500));
@@ -1535,7 +1674,7 @@
 
       const availableW = (width > 900 && state.selectedId) ? (width - 440) : width;
       const availableH = height - 180;
-      maxOrbitX = Math.max(130, Math.min(availableW * 0.46, (availableH * 0.46) / TILT_RATIO));
+      maxOrbitX = Math.max(120, Math.min(availableW * 0.415, (availableH * 0.415) / TILT_RATIO));
 
       if (rebuildStarsAndChip) {
         initStars();
@@ -1680,6 +1819,73 @@
         return;
       }
 
+      if (body.id === 'halleys-comet') {
+        // Dynamic cyan-white tail pointing directly away from the Sun
+        let tailAngle = -0.65;
+        let tailLen = r * 5.4;
+        if (!isBadge) {
+          const dx = x - centerX;
+          const dy = y - centerY;
+          const distFromSun = Math.hypot(dx, dy);
+          tailAngle = Math.atan2(dy, dx);
+          const closeness = Math.max(0.15, Math.min(1.0, 1 - (distFromSun / (maxOrbitX * 1.06))));
+          tailLen = r * (3.6 + closeness * 9.5);
+        }
+
+        targetCtx.save();
+        targetCtx.rotate(tailAngle);
+
+        // Primary ion tail (translucent cyan-white)
+        const ionGrad = targetCtx.createLinearGradient(0, 0, tailLen, 0);
+        ionGrad.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+        ionGrad.addColorStop(0.35, 'rgba(103, 232, 249, 0.45)');
+        ionGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        targetCtx.fillStyle = ionGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -r * 0.65);
+        targetCtx.quadraticCurveTo(tailLen * 0.5, -r * 0.28, tailLen, 0);
+        targetCtx.quadraticCurveTo(tailLen * 0.5, r * 0.28, 0, r * 0.65);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Subtle secondary dust tail
+        targetCtx.save();
+        targetCtx.rotate(0.15);
+        const dustGrad = targetCtx.createLinearGradient(0, 0, tailLen * 0.72, 0);
+        dustGrad.addColorStop(0, 'rgba(254, 243, 199, 0.35)');
+        dustGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+        targetCtx.fillStyle = dustGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, -r * 0.45);
+        targetCtx.lineTo(tailLen * 0.72, -r * 0.12);
+        targetCtx.lineTo(tailLen * 0.72, r * 0.25);
+        targetCtx.lineTo(0, r * 0.45);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+        targetCtx.restore();
+
+        // Glowing icy coma
+        const comaGrad = targetCtx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.1);
+        comaGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        comaGrad.addColorStop(0.38, 'rgba(165, 243, 252, 0.68)');
+        comaGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
+        comaGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        targetCtx.fillStyle = comaGrad;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Bright icy nucleus
+        targetCtx.fillStyle = '#f8fafc';
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.restore();
+        return;
+      }
+
       // Draw BACK half of Saturn's or Uranus's rings before planet sphere
       if (body.hasRing) {
         drawSaturnRings(targetCtx, r, false);
@@ -1727,31 +1933,189 @@
           targetCtx.stroke();
         }
       } else if (body.id === 'earth') {
+        // 1. Deep cobalt-to-cerulean ocean gradient
+        const sunAngle = isBadge ? -2.35 : Math.atan2(centerY - y, centerX - x);
+        const sunDirX = Math.cos(sunAngle);
+        const sunDirY = Math.sin(sunAngle);
+
+        const oceanGrad = targetCtx.createRadialGradient(
+          sunDirX * r * 0.32, sunDirY * r * 0.32, r * 0.08,
+          0, 0, r * 1.05
+        );
+        oceanGrad.addColorStop(0, '#38bdf8');
+        oceanGrad.addColorStop(0.45, '#0284c7');
+        oceanGrad.addColorStop(0.8, '#1e3a8a');
+        oceanGrad.addColorStop(1, '#0c1e4a');
+        targetCtx.fillStyle = oceanGrad;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Soft specular sunlight reflection on the ocean
+        const spec = targetCtx.createRadialGradient(
+          sunDirX * r * 0.38, sunDirY * r * 0.38, 0,
+          sunDirX * r * 0.38, sunDirY * r * 0.38, r * 0.55
+        );
+        spec.addColorStop(0, 'rgba(224, 242, 254, 0.36)');
+        spec.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        targetCtx.fillStyle = spec;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // 2. Rotating organic continents (seamless horizontal wrap)
+        const wrapSpan = r * 3.8;
+        const contSpeed = isBadge ? 0.22 : 0.14;
+        const contShift = ((t * r * contSpeed) % wrapSpan);
+
+        for (let rep = -1; rep <= 1; rep++) {
+          const ox = contShift + rep * wrapSpan;
+
+          // Landmass 1: Americas-inspired curving continent
+          targetCtx.fillStyle = '#16a34a';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox - r * 0.95, -r * 0.26, r * 0.36, r * 0.26, -0.35, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox - r * 0.72, r * 0.22, r * 0.22, r * 0.32, 0.2, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Landmass 2: Africa & Eurasia with Sahara desert ochre blend
+          targetCtx.fillStyle = '#15803d';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox + r * 0.22, -r * 0.24, r * 0.48, r * 0.28, 0.12, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.fillStyle = '#22c55e';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox + r * 0.14, r * 0.18, r * 0.26, r * 0.32, -0.15, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Warm tan/ochre desert region (Sahara / Arabian desert)
+          targetCtx.fillStyle = 'rgba(217, 165, 91, 0.78)';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox + r * 0.12, -r * 0.04, r * 0.22, r * 0.13, 0.08, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Landmass 3: Australia-inspired island continent
+          targetCtx.fillStyle = '#ca8a04';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox + r * 0.92, r * 0.26, r * 0.2, r * 0.14, -0.25, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.fillStyle = '#22c55e';
+          targetCtx.beginPath();
+          targetCtx.ellipse(ox + r * 0.96, r * 0.22, r * 0.14, r * 0.08, -0.25, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // 3. Polar ice caps (Arctic & Antarctic)
+        targetCtx.fillStyle = 'rgba(240, 249, 255, 0.9)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, -r * 0.94, r * 0.72, r * 0.22, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, r * 0.95, r * 0.78, r * 0.21, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // 4. Drifting semi-transparent cloud wisps & storm curls (faster than land)
+        const cloudShift = ((t * r * (contSpeed * 1.45)) % wrapSpan);
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.46)';
+        for (let rep = -1; rep <= 1; rep++) {
+          const cx = cloudShift + rep * wrapSpan;
+          targetCtx.beginPath();
+          targetCtx.ellipse(cx - r * 0.5, -r * 0.35, r * 0.45, r * 0.09, -0.15, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.beginPath();
+          targetCtx.ellipse(cx + r * 0.35, r * 0.06, r * 0.52, r * 0.1, 0.12, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.beginPath();
+          targetCtx.ellipse(cx - r * 0.15, r * 0.45, r * 0.38, r * 0.08, -0.08, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // 5. Curved day/night shadow oriented away from the Sun
+        const nightX = -sunDirX * r * 0.52;
+        const nightY = -sunDirY * r * 0.52;
+        const nightGrad = targetCtx.createRadialGradient(
+          sunDirX * r * 0.45, sunDirY * r * 0.45, r * 0.35,
+          nightX, nightY, r * 1.35
+        );
+        nightGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        nightGrad.addColorStop(0.55, 'rgba(2, 6, 23, 0.25)');
+        nightGrad.addColorStop(1, 'rgba(2, 6, 23, 0.82)');
+        targetCtx.fillStyle = nightGrad;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Faint warm golden city lights on the night side when viewed in the info badge
+        if (isBadge) {
+          const cityDots = [
+            [0.35, 0.18], [0.46, 0.26], [0.24, 0.38], [0.54, 0.08],
+            [0.42, 0.44], [0.16, 0.52], [0.58, 0.32], [0.3, 0.28]
+          ];
+          cityDots.forEach(([lx, ly], idx) => {
+            const twinkle = 0.55 + 0.45 * Math.sin(t * 2.4 + idx * 1.3);
+            targetCtx.fillStyle = 'rgba(253, 224, 71, ' + (0.65 * twinkle).toFixed(2) + ')';
+            targetCtx.beginPath();
+            targetCtx.arc(lx * r, ly * r, Math.max(0.8, r * 0.028), 0, Math.PI * 2);
+            targetCtx.fill();
+          });
+        }
+
+        // 6. Luminous sky-blue atmospheric Fresnel rim glow
+        const atmo = targetCtx.createRadialGradient(0, 0, r * 0.76, 0, 0, r);
+        atmo.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        atmo.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
+        atmo.addColorStop(1, 'rgba(125, 211, 252, 0.65)');
+        targetCtx.fillStyle = atmo;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+      } else if (body.id === 'ceres') {
         const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-        g.addColorStop(0, '#38bdf8');
-        g.addColorStop(0.65, '#1d4ed8');
-        g.addColorStop(1, '#1e3a8a');
+        g.addColorStop(0, '#d6d3d1');
+        g.addColorStop(0.6, '#78716c');
+        g.addColorStop(1, '#3f3b38');
         targetCtx.fillStyle = g;
         targetCtx.fillRect(-r, -r, r * 2, r * 2);
 
-        // Green continents
-        targetCtx.fillStyle = '#22c55e';
-        const drift = isBadge ? Math.sin(t * 0.7) * r * 0.12 : 0;
-        targetCtx.beginPath();
-        targetCtx.ellipse(-r * 0.28 + drift, -r * 0.18, r * 0.36, r * 0.28, 0.3, 0, Math.PI * 2);
-        targetCtx.fill();
-        targetCtx.beginPath();
-        targetCtx.ellipse(r * 0.32 + drift, r * 0.22, r * 0.32, r * 0.25, -0.4, 0, Math.PI * 2);
-        targetCtx.fill();
-        targetCtx.beginPath();
-        targetCtx.ellipse(r * 0.15 + drift, -r * 0.45, r * 0.25, r * 0.14, 0.1, 0, Math.PI * 2);
-        targetCtx.fill();
+        // Craters
+        targetCtx.fillStyle = 'rgba(28, 25, 23, 0.45)';
+        [[-0.35, 0.2, 0.2], [0.32, -0.25, 0.18], [-0.15, -0.4, 0.14]].forEach(([cx, cy, cr]) => {
+          targetCtx.beginPath();
+          targetCtx.arc(cx * r, cy * r, cr * r, 0, Math.PI * 2);
+          targetCtx.fill();
+        });
 
-        // Soft white cloud wisps
-        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        // Famous bright white Occator Crater salt spot
+        targetCtx.fillStyle = 'rgba(248, 250, 252, 0.92)';
         targetCtx.beginPath();
-        targetCtx.ellipse(0, -r * 0.05, r * 0.48, r * 0.1, -0.2, 0, Math.PI * 2);
+        targetCtx.arc(r * 0.18, r * 0.12, Math.max(1.4, r * 0.16), 0, Math.PI * 2);
         targetCtx.fill();
+      } else if (body.id === 'pluto') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#f5deb3');
+        g.addColorStop(0.6, '#b88b68');
+        g.addColorStop(1, '#5c3d2e');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Famous bright heart-shaped glacier: Tombaugh Regio
+        targetCtx.fillStyle = 'rgba(255, 250, 235, 0.9)';
+        targetCtx.beginPath();
+        const hx = r * 0.08;
+        const hy = r * 0.05;
+        const hs = r * 0.38;
+        targetCtx.moveTo(hx, hy + hs * 0.55);
+        targetCtx.bezierCurveTo(hx - hs * 0.9, hy - hs * 0.1, hx - hs * 0.45, hy - hs * 0.9, hx, hy - hs * 0.3);
+        targetCtx.bezierCurveTo(hx + hs * 0.45, hy - hs * 0.9, hx + hs * 0.9, hy - hs * 0.1, hx, hy + hs * 0.55);
+        targetCtx.fill();
+      } else if (body.id === 'eris') {
+        const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.55, '#bae6fd');
+        g.addColorStop(1, '#64748b');
+        targetCtx.fillStyle = g;
+        targetCtx.fillRect(-r, -r, r * 2, r * 2);
+
+        // Frosty icy sheen
+        targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        targetCtx.lineWidth = Math.max(1, r * 0.14);
+        targetCtx.beginPath();
+        targetCtx.arc(-r * 0.15, -r * 0.15, r * 0.65, -2.4, -0.5);
+        targetCtx.stroke();
       } else if (body.id === 'mars') {
         const g = targetCtx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
         g.addColorStop(0, '#fdba74');
@@ -2005,26 +2369,146 @@
       // Scale factor for planet sizes on smaller screens
       const sizeScale = Math.max(0.58, Math.min(1.05, maxOrbitX / 440));
 
-      // Draw subtle orbital rings
+      // Halley's Comet tilted eccentric ellipse geometry (Sun at one focus)
+      const COMET_TILT = -0.36;
+      const cometRx = maxOrbitX * 0.57;
+      const cometRy = maxOrbitX * 0.28;
+      const cometFocusC = Math.sqrt(cometRx * cometRx - cometRy * cometRy);
+      const cometCosT = Math.cos(COMET_TILT);
+      const cometSinT = Math.sin(COMET_TILT);
+      const cometCx = centerX - cometFocusC * cometCosT;
+      const cometCy = centerY - cometFocusC * cometSinT;
+
+      // Draw subtle orbital rings (solid for planets, dashed purple for dwarfs, dashed cyan for Halley's Comet)
       SOLAR_BODIES.forEach(body => {
+        const isSelected = state.selectedId === body.id;
+        if (body.isComet) {
+          ctx.save();
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = isSelected
+            ? 'rgba(103, 232, 249, 0.78)'
+            : 'rgba(103, 232, 249, 0.28)';
+          ctx.lineWidth = isSelected ? 2 : 1;
+          ctx.beginPath();
+          ctx.ellipse(cometCx, cometCy, cometRx, cometRy, COMET_TILT, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
         if (body.orbitFactor <= 0) return;
         const rx = body.orbitFactor * maxOrbitX;
         const ry = rx * TILT_RATIO;
-        const isSelected = state.selectedId === body.id;
 
-        ctx.strokeStyle = isSelected
-          ? 'rgba(56, 189, 248, 0.55)'
-          : 'rgba(148, 163, 184, 0.18)';
+        ctx.save();
+        if (body.isDwarf) {
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = isSelected
+            ? 'rgba(192, 132, 252, 0.85)'
+            : 'rgba(167, 139, 250, 0.34)';
+        } else {
+          ctx.strokeStyle = isSelected
+            ? 'rgba(56, 189, 248, 0.55)'
+            : 'rgba(148, 163, 184, 0.18)';
+        }
         ctx.lineWidth = isSelected ? 2 : 1;
         ctx.beginPath();
         ctx.ellipse(centerX, centerY, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
       });
+
+      // Draw tumbling Asteroid Belt between Mars and Jupiter
+      for (let i = 0; i < asteroids.length; i++) {
+        const a = asteroids[i];
+        if (state.isPlaying) {
+          a.angle += a.orbitSpeed * state.speedMultiplier * dt * 0.55;
+          a.rot += a.rotSpeed * dt;
+        }
+        const rx = a.orbitFactor * maxOrbitX;
+        const ry = rx * TILT_RATIO;
+        const ax = centerX + Math.cos(a.angle) * rx;
+        const ay = centerY + Math.sin(a.angle) * ry;
+        const ar = a.size * sizeScale;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(a.rot);
+        ctx.fillStyle = a.colour;
+        ctx.beginPath();
+        const verts = a.vertices;
+        ctx.moveTo(verts[0][0] * ar, verts[0][1] * ar);
+        for (let v = 1; v < verts.length; v++) {
+          ctx.lineTo(verts[v][0] * ar, verts[v][1] * ar);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Spawn & draw random tappable shooting stars
+      nextShootingStarIn -= dt;
+      if (nextShootingStarIn <= 0) {
+        spawnShootingStar();
+        nextShootingStarIn = 2.5 + Math.random() * 3.5;
+      }
+
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const ss = shootingStars[i];
+        ss.x += ss.vx * dt;
+        ss.y += ss.vy * dt;
+        ss.life -= dt;
+        if (ss.life <= 0 || ss.x < -120 || ss.x > width + 120 || ss.y > height + 120) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+
+        const lifeFrac = Math.min(1, ss.life / ss.maxLife);
+        const fade = lifeFrac < 0.25 ? lifeFrac / 0.25 : 1;
+        const tailX = ss.x - ss.vx * 0.14;
+        const tailY = ss.y - ss.vy * 0.14;
+
+        ctx.save();
+        ctx.globalAlpha = fade;
+        const trailGrad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+        trailGrad.addColorStop(0, '#ffffff');
+        trailGrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.78)');
+        trailGrad.addColorStop(1, 'rgba(167, 139, 250, 0)');
+        ctx.strokeStyle = trailGrad;
+        ctx.lineWidth = ss.size * 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ss.x, ss.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(ss.x, ss.y, ss.size * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Update positions & prepare depth-sorted render list
       const renderList = SOLAR_BODIES.map(body => {
         const pos = bodyPositions[body.id];
-        if (body.orbitFactor > 0) {
+        if (body.isComet) {
+          // Compute current position first so we can apply Kepler speed-up near Sun
+          let lx = Math.cos(pos.angle) * cometRx;
+          let ly = Math.sin(pos.angle) * cometRy;
+          let cx = cometCx + lx * cometCosT - ly * cometSinT;
+          let cy = cometCy + lx * cometSinT + ly * cometCosT;
+          if (state.isPlaying) {
+            const distFromSun = Math.hypot(cx - centerX, cy - centerY);
+            const speedBoost = Math.min(4.2, Math.max(0.45, (maxOrbitX * 0.44) / Math.max(distFromSun, maxOrbitX * 0.08)));
+            pos.angle += body.orbitSpeed * speedBoost * state.speedMultiplier * dt * 0.55;
+            lx = Math.cos(pos.angle) * cometRx;
+            ly = Math.sin(pos.angle) * cometRy;
+            cx = cometCx + lx * cometCosT - ly * cometSinT;
+            cy = cometCy + lx * cometSinT + ly * cometCosT;
+          }
+          pos.x = cx;
+          pos.y = cy;
+        } else if (body.orbitFactor > 0) {
           if (state.isPlaying) {
             pos.angle += body.orbitSpeed * state.speedMultiplier * dt * 0.55;
           }
@@ -2246,7 +2730,7 @@
 
     function updateProgressUI(wasNew) {
       const count = state.exploredIds.size;
-      progressText.textContent = 'Discoveries: ' + count + '/' + TOTAL_DISCOVERIES;
+      progressText.textContent = 'Worlds Explored: ' + count + '/' + TOTAL_DISCOVERIES;
 
       if (wasNew) {
         progressBadge.classList.add('pop');
@@ -2255,6 +2739,8 @@
 
       if (count === TOTAL_DISCOVERIES && !state.celebrated) {
         state.celebrated = true;
+        celebrationBanner.textContent =
+          '🌟 Amazing Space Explorer, Shayne! You discovered all ' + TOTAL_DISCOVERIES + ' worlds! 🌟';
         progressBadge.classList.add('complete');
         triggerStarBurst();
       }
@@ -2341,16 +2827,75 @@
       return closest;
     }
 
+    function spawnShootingStar() {
+      const fromLeft = Math.random() > 0.45;
+      const startX = fromLeft ? Math.random() * width * 0.65 : width * (0.35 + Math.random() * 0.65);
+      const startY = Math.random() * height * 0.35 + 24;
+      const speed = 420 + Math.random() * 240;
+      const angle = fromLeft ? (0.35 + Math.random() * 0.35) : (Math.PI - 0.35 - Math.random() * 0.35);
+      const maxLife = 0.9 + Math.random() * 0.5;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 2.2 + Math.random() * 1.4,
+        life: maxLife,
+        maxLife
+      });
+    }
+
+    function findShootingStarAtPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const ss = shootingStars[i];
+        const dist = Math.hypot(x - ss.x, y - ss.y);
+        if (dist <= 30) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function burstShootingStar(index) {
+      const ss = shootingStars[index];
+      if (!ss) return;
+      const colours = ['#fef08a', '#38bdf8', '#f472b6', '#34d399', '#a78bfa', '#ffffff'];
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.8 + Math.random() * 4.5;
+        particles.push({
+          x: ss.x,
+          y: ss.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 3.5 + 1.8,
+          color: colours[Math.floor(Math.random() * colours.length)],
+          life: 1,
+          decay: 0.02 + Math.random() * 0.015
+        });
+      }
+      shootingStars.splice(index, 1);
+    }
+
     canvas.addEventListener('mousemove', e => {
       const hit = findBodyAtPoint(e.clientX, e.clientY);
+      const ssHit = !hit && findShootingStarAtPoint(e.clientX, e.clientY) !== -1;
       state.hoveredId = hit;
-      canvas.classList.toggle('hovering-planet', Boolean(hit));
+      canvas.classList.toggle('hovering-planet', Boolean(hit) || ssHit);
     });
 
     canvas.addEventListener('click', e => {
       const hit = findBodyAtPoint(e.clientX, e.clientY);
       if (hit) {
         selectBody(hit);
+        return;
+      }
+      const ssIndex = findShootingStarAtPoint(e.clientX, e.clientY);
+      if (ssIndex !== -1) {
+        burstShootingStar(ssIndex);
       }
     });
 
@@ -2361,6 +2906,12 @@
         if (hit) {
           e.preventDefault();
           selectBody(hit);
+          return;
+        }
+        const ssIndex = findShootingStarAtPoint(touch.clientX, touch.clientY);
+        if (ssIndex !== -1) {
+          e.preventDefault();
+          burstShootingStar(ssIndex);
         }
       }
     }, { passive: false });
@@ -2451,6 +3002,7 @@
        ========================================================================= */
     window.onload = function () {
       buildDock();
+      initAsteroids();
       resizeCanvas(true);
       initMilkyWayCache(true);
       requestAnimationFrame(animate);
